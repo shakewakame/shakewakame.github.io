@@ -1,0 +1,2802 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d2b4a">
+<title>針の穴チャレンジ（ブラウザ版） / Thread the Needle Challenge</title>
+<meta name="description" content="針の穴に、一発で糸を通せ！ ダウンロードなしで今すぐ遊べます。 / Thread the needle in one tap. Play free in your browser.">
+<link rel="canonical" href="https://shakewakame.github.io/hari/play/">
+<link rel="icon" href="../../hari-icon.png">
+<link rel="apple-touch-icon" href="../../hari-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="針の穴チャレンジ / Thread the Needle Challenge">
+<meta property="og:description" content="針の穴に、一発で糸を通せ！ ブラウザですぐ遊べます。 / Thread it in one tap. Free in your browser.">
+<meta property="og:url" content="https://shakewakame.github.io/hari/play/">
+<meta property="og:image" content="https://shakewakame.github.io/hari/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script>window.HARI_RELEASE=true;window.HARI_WEB=true;</script>
+<style>
+html{box-sizing:border-box;height:100%;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#1d2b4a;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;font:14px system-ui,sans-serif}
+img{max-width:100%}
+</style>
+</head>
+<body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* Layout: one full-screen canvas (the sewing table), with stitched-cloth panels laid over it. */
+:root{
+  --ai:#1d2b4a;          /* 藍: indigo cloth */
+  --ai-deep:#121b31;
+  --ai-soft:#2a3b62;
+  --sashiko:#ece6d6;     /* 刺し子糸: off-white stitch */
+  --beni:#d2403a;        /* 紅: red thread */
+  --beni-deep:#a52c27;
+  --kin:#e5b54c;         /* 金: coins, crowns */
+  --ink:#f5f0e3;
+  --muted:#9ea9c6;
+  --font-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --font-body:"Zen Maru Gothic","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--ai);color:var(--ink);font-family:var(--font-body);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#app{position:relative;height:calc(100% - var(--banner,0px));overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font-family:var(--font-body);color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--kin);outline-offset:3px}
+
+/* stitched button: red cloth with a dashed running stitch inside */
+.btn{position:relative;border:0;border-radius:14px;background:var(--beni);color:var(--ink);
+  font-weight:900;font-size:1.1rem;padding:.85rem 1.4rem;letter-spacing:.04em;
+  box-shadow:0 4px 0 var(--beni-deep),0 8px 18px rgba(0,0,0,.25)}
+.btn::after{content:"";position:absolute;inset:5px;border:2px dashed rgba(245,240,227,.55);border-radius:10px;pointer-events:none}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--beni-deep)}
+.btn.sub{background:var(--ai-soft);box-shadow:0 4px 0 var(--ai-deep),0 8px 18px rgba(0,0,0,.2)}
+.btn.sub:active{box-shadow:0 1px 0 var(--ai-deep)}
+.btn.gold{background:var(--kin);color:var(--ai-deep);box-shadow:0 4px 0 #a9822b}
+.btn.gold::after{border-color:rgba(18,27,49,.4)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.sm{font-size:.9rem;padding:.55rem .9rem}
+
+.coin{display:inline-flex;align-items:center;gap:.35rem;font-weight:900;font-variant-numeric:tabular-nums;color:var(--kin)}
+.coin::before{content:"";width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c4,var(--kin) 55%,#a9822b);box-shadow:inset 0 0 0 2px rgba(18,27,49,.25)}
+
+/* panels = cloth patch with a stitched hem */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;
+  background:rgba(18,27,49,.72);backdrop-filter:blur(2px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.patch{position:relative;background:var(--ai);border-radius:18px;padding:1rem;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.screen>.patch{box-sizing:border-box;width:100%;max-width:34rem;margin-inline:auto}
+.patch::before{content:"";position:absolute;inset:6px;border:2px dashed rgba(236,230,214,.35);border-radius:13px;pointer-events:none}
+
+/* title */
+#title{align-items:center;gap:1.1rem;background:linear-gradient(180deg,rgba(18,27,49,.2),rgba(18,27,49,.75))}
+.logo{text-align:center;margin-top:auto}
+#title .proto,#title .privacy{margin-bottom:auto}
+.logo small{display:block;font-size:.85rem;letter-spacing:.3em;color:var(--sashiko);opacity:.8;margin-bottom:.4rem}
+.logo h1{margin:0;font-family:var(--font-display);font-weight:900;font-size:clamp(2.2rem,11vw,3.4rem);line-height:1.1;text-wrap:balance;
+  color:var(--ink);text-shadow:0 3px 0 var(--beni-deep),0 6px 18px rgba(0,0,0,.4)}
+.logo h1 em{font-style:normal;color:var(--beni);text-shadow:0 3px 0 #5e1714}
+.title-btns{display:flex;flex-direction:column;gap:.8rem;width:min(310px,100%)}
+.title-foot{display:flex;gap:1rem;align-items:center;color:var(--muted);font-size:.85rem}
+.privacy{font-size:.75rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px;margin-top:.6rem;display:inline-block}
+.proto{font-size:.75rem;color:var(--muted);text-align:center;max-width:22rem;line-height:1.6}
+
+/* top bar shared by menus */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.9rem}
+.bar h2{margin:0;font-size:1.25rem;font-weight:900}
+.back{background:none;border:0;font-size:1rem;font-weight:700;color:var(--sashiko);padding:.4rem .2rem}
+
+/* stage select */
+.chapter{margin-bottom:1rem}
+.chapter h3{margin:.2rem 0 .55rem;font-size:.95rem;font-weight:700;color:var(--sashiko);display:flex;gap:.5rem;align-items:baseline}
+.chapter h3 span{font-size:.75rem;color:var(--muted);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem}
+.cell{position:relative;aspect-ratio:1;max-width:100%;border-radius:12px;border:0;background:var(--ai-soft);
+  font-size:1.1rem;font-weight:900;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center}
+.cell::after{content:"";position:absolute;inset:4px;border:1.5px dashed rgba(236,230,214,.25);border-radius:9px}
+.cell.clear{background:var(--beni)}
+.cell.clear::after{border-color:rgba(245,240,227,.5)}
+.cell.lock{opacity:.35;pointer-events:none}
+.cell{flex-direction:column;gap:.1rem;line-height:1}
+.cell small{font-size:.55rem;font-weight:700;opacity:.8;white-space:nowrap}
+.cell .cr{position:absolute;top:-6px;right:-4px;width:20px;height:16px}
+
+/* shop */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:.9rem}
+.tab{border:0;border-radius:10px;padding:.6rem 0;background:var(--ai-soft);font-weight:700;font-size:.95rem}
+.tab[aria-selected="true"]{background:var(--sashiko);color:var(--ai-deep)}
+.items{display:flex;flex-direction:column;gap:.75rem;padding-bottom:1rem}
+.item{display:grid;grid-template-columns:1fr auto;gap:.4rem .8rem;align-items:center}
+.item .nm{font-weight:900;font-size:1.05rem}
+.item .ds{grid-column:1/-1;font-size:.82rem;line-height:1.6;color:var(--muted)}
+.item .meter{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--sashiko)}
+.dots{display:flex;gap:3px}
+.dots i{width:12px;height:6px;border-radius:3px;background:rgba(236,230,214,.18)}
+.dots i.on{background:var(--kin)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:.1rem .45rem;border-radius:6px;background:rgba(229,181,76,.18);color:var(--kin);margin-left:.4rem;vertical-align:2px}
+.tag.hard{background:rgba(210,64,58,.22);color:#ff8f86}
+.note{font-size:.8rem;color:var(--muted);line-height:1.6}
+
+/* in-game HUD */
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-block:10px}
+#hud > *{pointer-events:auto}
+.hud-top{display:flex;flex-direction:column;gap:.35rem}
+.hud-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.chip{background:rgba(18,27,49,.7);border-radius:999px;padding:.35rem .75rem;font-size:.85rem;font-weight:700;display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap}
+.chip.live{color:var(--ink)}
+.chip.live::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:var(--beni);box-shadow:0 0 0 3px rgba(210,64,58,.3);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(210,64,58,0)}}
+.stage-name{font-weight:900;font-size:1rem;text-shadow:0 2px 6px rgba(0,0,0,.5);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wind{align-self:flex-start;display:inline-flex;align-items:center;gap:.5rem;background:rgba(229,181,76,.16);color:var(--kin);border:2px dashed rgba(229,181,76,.5);
+  border-radius:12px;padding:.3rem .7rem;font-weight:900;font-size:1rem}
+.wind .arr{font-size:1.25rem;letter-spacing:-.15em;animation:gust .9s ease-in-out infinite}
+@keyframes gust{50%{transform:translateX(var(--gx,4px))}}
+.gear{font-size:.78rem;color:var(--sashiko);opacity:.9;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.gear b{color:var(--kin)}
+.hud-bottom{display:flex;flex-direction:column;gap:.5rem;align-items:center}
+.hint{font-weight:900;font-size:1.05rem;letter-spacing:.08em;color:var(--sashiko);text-shadow:0 2px 8px rgba(0,0,0,.6);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.35}}
+.tools{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+.tool{border:0;border-radius:12px;background:rgba(42,59,98,.92);padding:.5rem .75rem;font-weight:700;font-size:.85rem;display:inline-flex;gap:.35rem;align-items:center}
+.tool[aria-pressed="true"]{background:var(--kin);color:var(--ai-deep)}
+.tool.nudge{animation:nudge .5s ease-in-out 6}
+@keyframes nudge{50%{transform:scale(1.12);background:var(--kin);color:var(--ai-deep)}}
+.tool .n{font-variant-numeric:tabular-nums;opacity:.85}
+.tool.ad{background:rgba(229,181,76,.18);color:var(--kin)}
+
+/* toast + result */
+#toast{position:absolute;left:50%;top:63%;background:rgba(10,14,26,.84);border-radius:16px;padding:.6rem 1rem .75rem;box-shadow:0 6px 20px rgba(0,0,0,.35);transform:translate(-50%,-50%);text-align:center;width:min(92vw,26rem);pointer-events:none;
+  font-family:var(--font-display);font-weight:900;text-shadow:0 3px 12px rgba(0,0,0,.6);transition:opacity .25s}
+#toast .big{font-size:clamp(1.8rem,9vw,2.6rem);text-wrap:balance}
+#toast .small{font-size:1rem;font-weight:700;color:#ffd98a;margin-top:.3rem;line-height:1.5}
+#toast .small:empty{display:none}
+#result{justify-content:flex-end;background:linear-gradient(180deg,rgba(18,27,49,0),rgba(18,27,49,.85) 45%)}
+.res{display:flex;flex-direction:column;gap:.8rem;margin-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+.res h2{margin:0;text-align:center;font-family:var(--font-display);font-weight:900;font-size:clamp(2.2rem,12vw,3.2rem);color:var(--ink);text-shadow:0 3px 0 var(--beni-deep)}
+.res .tries{text-align:center;font-weight:700;color:var(--sashiko)}
+.lines{display:flex;flex-direction:column;gap:.3rem;font-size:.95rem}
+.lines div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.lines .tot{border-top:2px dashed rgba(236,230,214,.3);padding-top:.35rem;font-weight:900}
+.crown-badge{display:flex;align-items:center;justify-content:center;gap:.4rem;color:var(--kin);font-weight:900}
+.res-btns{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.res-btns .wide{grid-column:1/-1}
+.btn.locked{opacity:.55}
+.top10{margin:.4rem 0 .2rem;padding:0;list-style:none;font-size:.9rem}
+.top10 li{display:flex;justify-content:space-between;gap:1rem;padding:.15rem .2rem;border-bottom:1px dashed rgba(255,255,255,.15)}
+.top10 li.me{color:var(--kin);font-weight:700}
+.btn.party{background:#3f7d5a;box-shadow:0 4px 0 #24503a}
+.pt-body{display:flex;flex-direction:column;gap:.6rem}
+.pt-label{font-weight:900;margin-top:.4rem}
+.pt-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.pt-row>*{flex:1}
+#ptNames{display:flex;flex-direction:column;gap:.45rem}
+#ptNames input{border-radius:10px;border:2px solid var(--ai-soft);background:var(--ai-deep);color:var(--ink);font-size:1.1rem;padding:.45rem .6rem;font-family:inherit;width:100%;box-sizing:border-box}
+.pt-rule{margin:.2rem 0}
+.ptab{border:0;border-radius:10px;padding:.6rem 0;background:var(--ai-soft);color:var(--ink);font-weight:700;font-size:.95rem;text-transform:capitalize;font-family:inherit}
+.ptab[aria-selected="true"]{background:var(--sashiko);color:var(--ai-deep)}
+#pHand{justify-content:center;align-items:center;background:var(--ai-deep,#121b31)}
+.pt-hand{text-align:center;width:min(340px,100%)}
+.pt-hand h2{font-size:2rem;margin:.1rem 0;color:var(--kin)}
+.ph-next{font-weight:700;color:var(--muted)}
+.pt-hand .back{margin-top:.6rem}
+#poWin{font-size:clamp(1.6rem,8.4vw,2.4rem);text-wrap:balance;overflow-wrap:anywhere}
+.pt-rank li{font-size:1.05rem;padding:.35rem .2rem}
+.pt-rank li.win{color:var(--kin);font-weight:900}
+
+.btn small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.02em;opacity:.85;margin-top:.1rem;line-height:1.3}
+.btn small:empty{display:none}
+.btn.big{font-size:1.35rem;padding:.95rem 1.4rem}
+.btn.daily{background:#ece6d6;color:var(--ai-deep);box-shadow:0 4px 0 #b3a98c,0 8px 18px rgba(0,0,0,.25)}
+.btn.daily::after{border-color:rgba(210,64,58,.6)}
+.web #tAd,.web #resDouble,.web #eoRevive,.web [data-tab=coin],.web .proto{display:none!important}
+.web .tabs{grid-template-columns:repeat(3,1fr)}
+@media (min-aspect-ratio:4/5){.web{background:var(--ai-deep)} .web #app{max-width:calc(100vh*.62);margin:0 auto}}   /* PC: keep it a phone-shaped column */
+.btn.app-cta{display:block;text-align:center;text-decoration:none;background:#3f7d5a;box-shadow:0 4px 0 #24503a;font-size:1rem}
+.tb-row{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+#goStages[hidden]+#goShop{grid-column:1/-1}
+.btn.sm2{font-size:1rem;padding:.7rem .5rem;min-width:0}
+/* daily */
+#daily{gap:.9rem}
+#daily .bar{margin-bottom:0}
+#daily .patch{flex:none}
+.dy-body{display:flex;flex-direction:column;gap:.7rem;padding:1.1rem}
+.dy-top{display:flex;justify-content:space-between;gap:.6rem;font-weight:700;color:var(--sashiko)}
+.dy-top span{color:var(--kin)}
+.dy-score{margin:0;text-align:center;font-family:var(--font-display);font-weight:900;font-size:clamp(2.4rem,13vw,3.4rem);line-height:1.1;text-shadow:0 3px 0 var(--beni-deep)}
+.dy-score small{font-size:.42em;opacity:.75;margin-left:.2em}
+.dy-marks{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;text-align:center;font-variant-numeric:tabular-nums}
+.dy-marks div{border-radius:10px;background:var(--ai-soft);padding:.45rem 0;font-weight:900;font-size:1.05rem}
+.dy-marks div small{display:block;font-size:.62rem;font-weight:700;opacity:.8}
+.dy-marks .best{background:var(--kin);color:var(--ai-deep)}
+.dy-marks .hit{background:var(--beni)}
+.dy-marks .miss{opacity:.6}
+.dy-next{text-align:center;color:var(--muted);font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.dy-cal{padding:1rem 1.1rem;margin-bottom:1rem}
+.dy-calh{display:flex;justify-content:space-between;font-weight:700;margin-bottom:.5rem}
+.dy-calh span{color:var(--kin)}
+#dyCal{display:block;width:100%}
+.dy-cal .note{margin:.6rem 0 0}
+.bell{width:100%;margin-top:.7rem;border:0;border-radius:10px;padding:.8rem .6rem;background:var(--ai-soft);color:var(--ink);font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.bell::after{content:"";flex:none;width:2.6em;height:1.45em;margin-left:.8em;border-radius:99px;background:radial-gradient(circle at .72em 50%,var(--ink) .5em,transparent .54em),var(--ai-deep)}
+.bell[aria-pressed="true"]::after{background:radial-gradient(circle at 1.88em 50%,var(--ai-deep) .5em,transparent .54em),var(--kin)}
+
+/* fake ad */
+#ad{justify-content:center;align-items:center;gap:1rem;background:rgba(10,14,26,.94);text-align:center}
+#ad .box{width:min(320px,100%);aspect-ratio:9/12;border:2px dashed var(--muted);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;color:var(--muted);padding:1rem}
+#ad .cnt{font-size:2.4rem;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+
+#intro{justify-content:center;background:rgba(10,14,26,.6)}
+.intro-card{display:flex;flex-direction:column;gap:.9rem;padding:1.4rem 1.2rem}
+.in-ch{font-size:.8rem;letter-spacing:.12em;color:var(--kin);font-weight:700}
+.intro-card h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:clamp(1.8rem,9vw,2.4rem);text-wrap:balance}
+.in-p{margin:0;line-height:1.75;font-size:1rem}
+#wall{z-index:20;justify-content:center;background:rgba(10,14,26,.8)}
+#dbg{z-index:5}
+#pgErr{z-index:30;justify-content:center;background:rgba(10,14,26,.88)}
+#pgErr .pe-h{font-size:1.5rem}
+#peText{white-space:pre-wrap;word-break:break-all;background:var(--ai-deep);border-radius:10px;padding:.7rem;font-size:.82rem;line-height:1.5;margin:0;max-height:50vh;overflow:auto;user-select:text;-webkit-user-select:text}
+.dbg-body{display:flex;flex-direction:column;gap:.8rem}
+#dbgInfo{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:.75rem;line-height:1.55;white-space:pre-wrap;color:var(--sashiko);background:rgba(0,0,0,.25);border-radius:10px;padding:.6rem}
+.dbg-row{display:flex;gap:.5rem}
+.dbg-row input{flex:1;min-width:0;border-radius:10px;border:2px solid var(--ai-soft);background:var(--ai-deep);color:var(--ink);font-size:1.1rem;padding:.4rem .6rem;font-family:inherit}
+.dbg-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.tgl{border:0;border-radius:10px;padding:.65rem .5rem;background:var(--ai-soft);font-weight:700;font-size:.85rem}
+.tgl[aria-pressed="true"]{background:var(--kin);color:var(--ai-deep)}
+.pd{display:inline-block;width:.65em;height:.65em;border-radius:50%;margin-right:.25em;vertical-align:-.02em;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
+.item .pv,.combo .pv{grid-column:1/-1;display:block;width:100%;height:84px;border-radius:10px;background:rgba(0,0,0,.22)}
+.item.has-pair{box-shadow:inset 7px 0 0 var(--pair),0 10px 30px rgba(0,0,0,.35)}
+.pairline{display:flex;align-items:center;gap:.4rem;margin-top:.35rem;font-weight:700}
+.pairline i{width:.8em;height:.8em;border-radius:50%;flex:none}
+.ez{font-size:.8rem;font-weight:700;color:var(--sashiko)}
+.ez.good{color:#86dfa6}.ez.bad{color:#ff9a90}
+.combo{display:flex;flex-direction:column;gap:.5rem}
+.combo .ds{font-size:.85rem;color:var(--sashiko);line-height:1.7}
+.pairrow{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:.92rem}
+.pairrow i{width:.9em;height:.9em;border-radius:50%;flex:none}
+.pairrow span{margin-left:auto;font-size:.75rem;color:var(--muted);font-weight:500}
+@media (prefers-reduced-motion:reduce){.hint,.chip.live::before{animation:none}}
+</style>
+
+<div id="app">
+  <canvas id="c" aria-label="針と糸のゲーム画面"></canvas>
+
+  <!-- in-game HUD -->
+  <div id="hud" hidden>
+    <div class="hud-top">
+      <div class="hud-row">
+        <button class="chip" id="hudBack" aria-label="ステージ選択にもどる">← もどる</button>
+        <button class="chip" id="hudDbg" hidden>DEBUG</button>
+        <span class="chip live" id="hudTries">挑戦 1回目</span>
+        <span class="chip"><span class="coin" id="hudCoins">0</span></span>
+      </div>
+      <div class="hud-row"><div class="stage-name" id="hudStage"></div><button class="chip" id="hudHelp">？ルール</button></div>
+      <div class="gear" id="hudGear"></div>
+      <div class="wind" id="hudWind" hidden></div>
+    </div>
+    <div class="hud-bottom">
+      <div class="hint" id="hint">画面をタップして糸を通す</div>
+      <div class="tools">
+        <button class="tool" id="tShop">お裁縫箱</button>
+        <button class="tool" id="tItotoshi" aria-pressed="false">糸通し <span class="n" id="nItotoshi">0</span></button>
+        <button class="tool" id="tHasami" aria-pressed="false">糸切りばさみ <span class="n" id="nHasami">0</span></button>
+        <button class="tool ad" id="tAd">広告を見て +60</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="opacity:0"><div class="big" id="toastBig"></div><div class="small" id="toastSmall"></div></div>
+
+  <!-- title -->
+  <section class="screen" id="title">
+    <div class="logo">
+      <small>ひと針いのち</small>
+      <h1>針の<em>穴</em><br>チャレンジ</h1>
+    </div>
+    <div class="title-btns">
+      <button class="btn big" id="goPlay"><span id="goPlayT">あそぶ</span><small id="goPlayS"></small></button>
+      <button class="btn daily" id="goDaily"><span>今日の5本</span><small id="goDailyS"></small></button>
+      <div class="tb-row">
+        <button class="btn gold sm2" id="goEndless"><span>エンドレス</span><small id="endNote"></small></button>
+        <button class="btn party sm2" id="goParty"><span>みんなで</span><small>2〜4人</small></button>
+      </div>
+      <div class="tb-row">
+        <button class="btn sub sm2" id="goStages">ステージ一覧</button>
+        <button class="btn sub sm2" id="goShop">お裁縫箱</button>
+      </div>
+      <a class="btn app-cta" id="appCta" target="_blank" rel="noopener" hidden>アプリ版を入手（無料）</a>
+    </div>
+    <div class="title-foot">
+      <span class="coin" id="titleCoins">0</span>
+      <button class="back" id="soundBtn">音：オン</button>
+      <button class="back" id="langBtn"></button>
+      <button class="back" id="titleDbg" hidden>DEBUG</button>
+    </div>
+    <a class="privacy" href="https://shakewakame.github.io/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>
+    <p class="proto">試作版です。広告はダミーで、コインの購入はまだできません。</p>
+  </section>
+
+  <!-- stage select -->
+  <section class="screen" id="stages" hidden>
+    <div class="bar"><button class="back" id="stBack">← タイトル</button><h2>ステージ</h2><span class="coin" id="stCoins">0</span></div>
+    <div id="chapters"></div>
+    <button class="btn sub sm" id="stShop" style="margin-bottom:.8rem">お裁縫箱（ショップ）へ</button>
+    <p class="note">各章のはじめに、その章のルール説明が出ます。王冠は「素手クリア」の印です。初期装備（メリケン針と手縫い糸）か、それより難しい組み合わせで、道具を使わずにクリアするともらえます。</p>
+  </section>
+
+  <!-- shop -->
+  <section class="screen" id="shop" hidden>
+    <div class="bar"><button class="back" id="shBack">← もどる</button><h2>お裁縫箱</h2><span class="coin" id="shCoins">0</span></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="needle" aria-selected="true">針</button>
+      <button class="tab" role="tab" data-tab="thread" aria-selected="false">糸</button>
+      <button class="tab" role="tab" data-tab="tool" aria-selected="false">道具</button>
+      <button class="tab" role="tab" data-tab="coin" aria-selected="false">コイン</button>
+    </div>
+    <div class="items" id="items"></div>
+  </section>
+
+  <!-- result (success) -->
+  <section class="screen" id="result" hidden>
+    <div class="patch res">
+      <h2 id="resGrade">通った！</h2>
+      <div class="tries" id="resTries"></div>
+      <div class="crown-badge" id="resCrown" hidden></div>
+      <div class="lines" id="resLines"></div>
+      <div class="res-btns">
+        <button class="btn gold wide" id="resDouble">広告を見て2倍にする</button>
+        <button class="btn wide" id="resNext">次のステージへ</button>
+        <button class="btn sub sm" id="resAgain">もう一回</button>
+        <button class="btn sub sm" id="resList">ステージ一覧</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- endless: game over -->
+  <section class="screen" id="endOver" hidden>
+    <div class="patch res">
+      <div class="tries" id="eoTag">エンドレス</div>
+      <h2 id="eoScore">0本</h2>
+      <div class="tries" id="eoBest"></div>
+      <div class="lines" id="eoLines"></div>
+      <div class="res-btns">
+        <button class="btn gold wide" id="eoRevive">広告を見て復活（1回だけ）</button>
+        <button class="btn wide" id="eoAgain">もう一回</button>
+        <button class="btn sub sm" id="eoRank">ランキング</button>
+        <button class="btn sub sm" id="eoShare">シェア</button>
+        <button class="btn sub sm wide" id="eoTitle">タイトルへ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- daily: today's five needles (same for everyone) -->
+  <section class="screen" id="daily" hidden>
+    <div class="bar"><button class="back" id="dyBack">← タイトル</button><h2>今日の5本</h2><span class="coin" id="dyCoins">0</span></div>
+    <div class="patch dy-body">
+      <div class="dy-top"><b id="dyNo"></b><span id="dyStreak"></span></div>
+      <h2 class="dy-score" id="dyScore" hidden></h2>
+      <div class="dy-marks" id="dyMarks" hidden></div>
+      <p class="in-p" id="dyText"></p>
+      <div class="lines" id="dyLines"></div>
+      <button class="btn wide" id="dyGo">挑戦する</button>
+      <button class="btn gold wide" id="dyShare" hidden>結果をシェアする</button>
+      <button class="btn sub sm" id="dyPractice" hidden>もう一度やってみる（練習）</button>
+      <div class="dy-next" id="dyNext" hidden></div>
+    </div>
+    <div class="patch dy-cal">
+      <div class="dy-calh"><b>刺し子カレンダー</b><span id="dyCalN"></span></div>
+      <canvas id="dyCal" aria-label="刺し子カレンダー"></canvas>
+      <p class="note">遊んだ日は、布に1マス刺しゅうが入ります。250点以上は紅色、400点以上は金色の糸。</p>
+      <button class="bell" id="dyBell" aria-pressed="false" hidden>毎晩7時に、今日の5本をお知らせ</button>
+    </div>
+  </section>
+
+  <!-- party: setup -->
+  <section class="screen" id="party" hidden>
+    <div class="bar"><button class="back" id="ptBack">← タイトル</button><h2>みんなでモード</h2><span></span></div>
+    <div class="patch pt-body">
+      <p class="in-p">1台のスマホを順番に回して遊びます。全員が同じ針に挑戦して、通した人にポイント。5ラウンドで一番ポイントが多い人の勝ち！</p>
+      <div class="pt-label">参加する人（2〜4人）</div>
+      <div id="ptNames"></div>
+      <div class="pt-row"><button class="btn sub sm" id="ptAdd">＋ 1人ふやす</button><button class="btn sub sm" id="ptDel">− 1人へらす</button></div>
+      <div class="pt-label">むずかしさ</div>
+      <div class="pt-row" id="ptLv">
+        <button class="ptab" data-lv="0" aria-selected="true">かんたん</button>
+        <button class="ptab" data-lv="1" aria-selected="false">ふつう</button>
+        <button class="ptab" data-lv="2" aria-selected="false">むずかしい</button>
+      </div>
+      <p class="note pt-rule">1人3回までチャレンジできます。1回目で通すと3点、2回目なら2点、3回目なら1点。</p>
+      <button class="btn gold wide" id="ptGo">スタート</button>
+    </div>
+  </section>
+
+  <!-- party: pass the phone -->
+  <section class="screen" id="pHand" hidden>
+    <div class="patch res pt-hand">
+      <div class="tries" id="phRound"></div>
+      <div class="ph-next">次は</div>
+      <h2 id="phName"></h2>
+      <div class="ph-next">の番</div>
+      <p class="in-p" id="phMsg">スマホを渡してね</p>
+      <div class="lines" id="phScores"></div>
+      <button class="btn wide" id="phGo">はじめる</button>
+      <button class="back" id="phQuit">やめる</button>
+    </div>
+  </section>
+
+  <!-- party: final results -->
+  <section class="screen" id="pOver" hidden>
+    <div class="patch res">
+      <div class="tries">みんなでモード　結果発表</div>
+      <h2 id="poWin"></h2>
+      <ol class="top10 pt-rank" id="poRank"></ol>
+      <div class="res-btns">
+        <button class="btn wide" id="poAgain">同じメンバーでもう一回</button>
+        <button class="btn sub sm" id="poEdit">メンバーを変える</button>
+        <button class="btn sub sm" id="poShare">シェア</button>
+        <button class="btn sub sm wide" id="poTitle">タイトルへ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Play Games sign-in error details -->
+  <section class="screen" id="pgErr" hidden>
+    <div class="patch intro-card">
+      <h2 class="pe-h">ログインできませんでした</h2>
+      <p class="in-p">世界ランキングを見るには、Google Play ゲームへのログインが必要です。通信できる場所で、もう一度お試しください。</p>
+      <pre id="peText" hidden></pre>
+      <div class="res-btns">
+        <button class="btn wide" id="peRetry">もう一度ログインする</button>
+        <button class="btn sub sm" id="peCopy">くわしい情報</button>
+        <button class="btn sub sm" id="peClose">閉じる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- end of the browser trial -->
+  <section class="screen" id="wall" hidden>
+    <div class="patch intro-card">
+      <h2>つづきはアプリで！</h2>
+      <p class="in-p">ブラウザ版で遊べるのはステージ20までです。アプリ版（無料）には、満員電車、ねこの部屋、宇宙ステーションなど全100ステージと、エンドレスの世界ランキングがあります。</p>
+      <a class="btn app-cta" id="wallGo" target="_blank" rel="noopener">Google Play で入手</a>
+      <button class="btn sub sm" id="wallClose">閉じる</button>
+    </div>
+  </section>
+
+  <!-- chapter intro -->
+  <section class="screen" id="intro" hidden>
+    <div class="patch intro-card">
+      <div class="in-ch" id="inCh"></div>
+      <h2 id="inName"></h2>
+      <p class="in-p" id="inWhat"></p>
+      <p class="in-p" id="inHow"></p>
+      <button class="btn" id="inStart">はじめる</button>
+    </div>
+  </section>
+
+  <!-- debug panel -->
+  <section class="screen" id="dbg" hidden>
+    <div class="bar"><button class="back" id="dbgClose">← 閉じる</button><h2>デバッグ</h2><span class="coin" id="dbgCoins">0</span></div>
+    <div class="patch dbg-body">
+      <pre id="dbgInfo"></pre>
+      <div class="dbg-row"><input id="dbgStage" type="number" min="1" max="100" value="1" inputmode="numeric" aria-label="ステージ番号"><button class="btn sm" id="dbgGo">このステージへ</button></div>
+      <div class="dbg-grid">
+        <button class="tgl" data-t="hit" aria-pressed="false">当たり判定を表示</button>
+        <button class="tgl" data-t="always" aria-pressed="false">必ず成功</button>
+        <button class="tgl" data-t="slow" aria-pressed="false">ゲーム速度 1/2</button>
+        <button class="tgl" data-t="intro" aria-pressed="false">章の説明を毎回出す</button>
+      </div>
+      <div class="dbg-grid">
+        <button class="btn sub sm" data-d="unlock">全ステージ解放</button>
+        <button class="btn sub sm" data-d="relock">進行をリセット</button>
+        <button class="btn sub sm" data-d="c1k">コイン +1,000</button>
+        <button class="btn sub sm" data-d="c10k">コイン +10,000</button>
+        <button class="btn sub sm" data-d="items">全アイテム入手</button>
+        <button class="btn sub sm" data-d="tools">道具 各+10</button>
+      </div>
+      <button class="btn sub sm" id="dbgWipe">セーブデータを初期化</button>
+      <button class="btn sub sm" id="dbgOff">デバッグモードを終了</button>
+    </div>
+  </section>
+
+  <!-- fake ad -->
+  <section class="screen" id="ad" hidden>
+    <div class="box">
+      <div>広告</div>
+      <div class="cnt" id="adCnt">5</div>
+      <div style="font-size:.8rem">試作版のダミーです。<br>アプリ版ではここに動画広告が流れます。</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(()=>{
+"use strict";
+/* ---------- language: Japanese on Japanese devices, English everywhere else ---------- */
+const LANG=(()=>{try{const v=localStorage.getItem('app-lang'); if(v==='ja'||v==='en') return v;}catch(e){} return /^ja\b/i.test(navigator.language||'ja')?'ja':'en';})();
+const I18N={en:{
+"針の穴チャレンジ": "Thread the Needle Challenge",
+"プライバシーポリシー": "Privacy Policy",
+"針と糸のゲーム画面": "Needle and thread game screen",
+"ステージ選択にもどる": "Back to stage select",
+"← もどる": "← Back",
+"挑戦 1回目": "Try #1",
+"？ルール": "? Rules",
+"画面をタップして糸を通す": "Tap the screen to thread the needle",
+"お裁縫箱": "Sewing Box",
+"糸通し": "Threader",
+"糸切りばさみ": "Thread Snips",
+"広告を見て +60": "Watch ad +60",
+"ひと針いのち": "One stitch, one life",
+"針の<em>穴</em><br>チャレンジ": "Thread the <em>Needle</em><br>Challenge",
+"あそぶ": "Play",
+"お裁縫箱（ショップ）": "Sewing Box (Shop)",
+"音：オン": "Sound: On",
+"みんなでモード": "Party mode",
+"1台のスマホを順番に回して遊びます。全員が同じ針に挑戦して、通した人にポイント。5ラウンドで一番ポイントが多い人の勝ち！": "Pass one phone around. Everyone tries the same needle and scores points for threading it. Most points after 5 rounds wins!",
+"参加する人（2〜4人）": "Players (2–4)",
+"＋ 1人ふやす": "+ Add player",
+"− 1人へらす": "− Remove player",
+"むずかしさ": "Difficulty",
+"かんたん": "Easy",
+"むずかしい": "Hard",
+"1人3回までチャレンジできます。1回目で通すと3点、2回目なら2点、3回目なら1点。": "Each player gets up to 3 tries. Thread it on the 1st try for 3 points, 2nd for 2, 3rd for 1.",
+"スタート": "Start",
+"次は": "Next up:",
+"の番": "",
+"スマホを渡してね": "Pass the phone!",
+"やめる": "Quit",
+"みんなでモード　結果発表": "Party mode — Results",
+"同じメンバーでもう一回": "Play again, same players",
+"メンバーを変える": "Change players",
+"プレイヤー{0}": "Player {0}",
+"{0}点": "{0} pts",
+"ラウンド {0}/{1}": "Round {0}/{1}",
+"{0}さん": "{0}",
+"最初の人からスタート！": "First player, you're up!",
+"{0}さんの番": "{0}'s turn",
+"チャンスは{0}回": "{0} tries",
+"{0}さん（{1}/{2}）": "{0} ({1}/{2})",
+"+{0}点！": "+{0} pts!",
+"あと{0}回": "{0} tries left",
+"ざんねん！": "Out of tries!",
+"{0}位": "#{0}",
+"{0}/{1}本": "{0}/{1} threaded",
+"全員0点…もう一回！": "Nobody scored… try again!",
+"引き分け！": "It's a tie!",
+"{0}さんの優勝！": "{0} wins!",
+"みんなでモードをやめますか？": "Quit party mode?",
+"1回目で通すと3点、2回目なら2点、3回目なら1点": "1st try: 3 pts, 2nd: 2 pts, 3rd: 1 pt",
+"ログインできませんでした": "Couldn't sign in",
+"コピー": "Copy",
+"閉じる": "Close",
+"コピーしました": "Copied",
+"コピーできませんでした": "Couldn't copy",
+"スクショで送ってください": "Please send a screenshot instead",
+"糸通しを使ってみる？": "Try the threader?",
+"下の「糸通し」を押すと、当たりの幅がぐっと広がります": "Tap “Threader” below to make the target much wider",
+"おばあちゃんから！": "A gift from Grandma",
+"糸通しを1つもらった！下のボタンで使えます": "You got a Threader! Use it with the button below",
+"今日の5本": "Daily Five",
+"1本につき挑戦は1回だけ。真ん中に近いほど高得点（1本100点）": "One try per needle. The closer to the center, the more points (100 max each)",
+"「ど真ん中」を{0}回通すと、ハートが1つ回復します。": " Hit dead center {0} times to get a heart back.",
+"ハートが1つ回復！": "You got a heart back!",
+"ど真ん中を{0}回通した": "{0} dead-center hits",
+"自己ベスト更新！": "New personal best!",
+"ここから先は、はじめての世界": "You've never been this far",
+"自己ベストまであと3本": "3 more to beat your best",
+"{0}本目": "Needle {0}",
+"今日の5本　{0}/{1}": "Daily Five  {0}/{1}",
+"（練習）": " (practice)",
+"1本につき1回だけ・全員同じ針": "One try per needle, same for everyone",
+"+{0}点": "+{0}",
+"得点のコイン": "Coins for your score",
+"連続{0}日目のボーナス": "Day {0} streak bonus",
+"第{0}回": "No. {0}",
+"{0}日連続": "{0}-day streak",
+"練習は {0}点でした。記録に残るのは1回目だけです。": "Practice run: {0} points. Only your first run counts.",
+"自己ベスト更新！　また明日、新しい5本が届きます。": "New personal best! Five new needles arrive tomorrow.",
+"また明日、新しい5本が届きます。自己ベストは {0}点。": "Five new needles arrive tomorrow. Your best is {0}.",
+"毎日とどく5本の針。世界中のみんなが同じ針に挑みます。1本につき挑戦は1回だけ。真ん中に近いほど高得点で、500点満点です。": "Five new needles every day, the same for everyone in the world. You get one try at each. The closer to the center, the more points, up to 500.",
+"7日連続のごほうび": "7-day streak reward",
+"結果を見る": "See the result",
+"つづきから（{0}本目）": "Continue (needle {0})",
+"挑戦する": "Take the challenge",
+"{0}日ぶん": "Days played: {0}",
+"次の5本まで {0}": "Next five in {0}",
+"針の穴チャレンジ 今日の5本 第{0}回": "Thread the Needle Challenge – Daily Five No. {0}",
+"（{0}日連続）": " ({0}-day streak)",
+"今日の5本　第{0}回": "Daily Five  No. {0}",
+"500点満点": "out of 500",
+"{0}日連続の記録がかかっています。今日の5本、通しに行こう。": "Your {0}-day streak is on the line. Come thread today's five.",
+"今日の針が届いています。5本だけ、通しに行こう。": "Today's needles are here. Just five to thread.",
+"お知らせをオフにしました": "Reminder off",
+"お知らせをオンにしました": "Reminder on",
+"遊んだ日は届きません": "You won't get one on days you've played",
+"通知が許可されていません": "Notifications are blocked",
+"スマホの設定で、このアプリの通知をオンにしてください": "Turn on notifications for this app in your phone's settings",
+"結果をシェアする": "Share your result",
+"結果をコピーしました": "Result copied",
+"SNSやメッセージに貼りつけてください": "Paste it into a message or post",
+"針の穴チャレンジのエンドレスで、続けて{0}本通しました！何本通せる？": "I threaded {0} needles in a row in Thread the Needle Challenge! How many can you do?",
+"針の穴チャレンジを{0}人で対戦！": "{0} of us played Thread the Needle Challenge!",
+"Android アプリ版もあります": "Also on Android",
+"まずは1本、通してみよう": "Thread your first needle",
+"ステージ{0} から": "From stage {0}",
+"全100ステージ制覇！": "All 100 stages cleared!",
+"{0}点　また明日！": "{0} pts · back tomorrow",
+"{0}日連続中。今日もあと5本！": "{0}-day streak. Five to go!",
+"1日1回・世界中みんな同じ針": "Once a day, same for everyone",
+"ステージ{0}で解放": "Unlocks at stage {0}",
+"くわしい情報": "Details",
+"みんなで": "Party",
+"2〜4人": "2–4 players",
+"アプリ版を入手（無料）": "Get the app (free)",
+"シェア": "Share",
+"もう一度やってみる（練習）": "Play again (practice)",
+"刺し子カレンダー": "Sashiko calendar",
+"遊んだ日は、布に1マス刺しゅうが入ります。250点以上は紅色、400点以上は金色の糸。": "Every day you play adds a stitched patch. Score 250+ for red thread, 400+ for gold.",
+"毎晩7時に、今日の5本をお知らせ": "Remind me every evening at 7",
+"世界ランキングを見るには、Google Play ゲームへのログインが必要です。通信できる場所で、もう一度お試しください。": "You need to sign in to Google Play Games to see the world ranking. Check your connection and try again.",
+"もう一度ログインする": "Sign in again",
+"つづきはアプリで！": "Keep going in the app!",
+"ブラウザ版で遊べるのはステージ20までです。アプリ版（無料）には、満員電車、ねこの部屋、宇宙ステーションなど全100ステージと、エンドレスの世界ランキングがあります。": "The browser version stops at stage 20. The free app has all 100 stages, from the packed train to the cat's room and the space station, plus a world ranking for Endless.",
+"Google Play で入手": "Get it on Google Play",
+"ためた◆でハートを守った！": "Your ◆◆◆ saved a heart!",
+"{0}/500点": "{0}/500",
+"試作版です。広告はダミーで、コインの購入はまだできません。": "Prototype: ads are placeholders and coins can't be bought yet.",
+"← タイトル": "← Title",
+"ステージ": "Stages",
+"お裁縫箱（ショップ）へ": "Go to Sewing Box (Shop)",
+"各章のはじめに、その章のルール説明が出ます。王冠は「素手クリア」の印です。初期装備（メリケン針と手縫い糸）か、それより難しい組み合わせで、道具を使わずにクリアするともらえます。": "Each chapter starts with an explanation of its twist. A crown marks a \"bare-hands clear\": clear the stage with the starting gear (sharps needle and hand-sewing thread) or a harder combo, without using tools.",
+"針": "Needle",
+"糸": "Thread",
+"道具": "Tools",
+"コイン": "Coins",
+"通った！": "Threaded!",
+"広告を見て2倍にする": "Watch ad to double",
+"次のステージへ": "Next stage",
+"もう一回": "Again",
+"ステージ一覧": "Stages",
+"はじめる": "Start",
+"← 閉じる": "← Close",
+"デバッグ": "Debug",
+"ステージ番号": "Stage no.",
+"このステージへ": "Go to stage",
+"当たり判定を表示": "Show hit zone",
+"必ず成功": "Always succeed",
+"ゲーム速度 1/2": "Half speed",
+"章の説明を毎回出す": "Always show chapter intro",
+"全ステージ解放": "Unlock all stages",
+"進行をリセット": "Reset progress",
+"コイン +1,000": "Coins +1,000",
+"コイン +10,000": "Coins +10,000",
+"全アイテム入手": "Get all items",
+"道具 各+10": "Tools +10 each",
+"セーブデータを初期化": "Erase save data",
+"デバッグモードを終了": "Exit debug mode",
+"広告": "Ad",
+"試作版のダミーです。<br>アプリ版ではここに動画広告が流れます。": "Placeholder in this prototype.<br>The app shows a video ad here.",
+"ビーズ針": "Beading Needle",
+"ビーズを通すための極細の針。穴はとても小さい。上級者向け。": "An ultra-thin needle for stringing beads. The eye is tiny. For experts.",
+"メリケン針": "Sharps Needle",
+"いちばん普通の縫い針。明治時代にアメリカ（メリケン）から伝わったのが名前の由来。": "The most ordinary sewing needle. In Japan it's named after America, where it came from in the 1800s.",
+"刺しゅう針": "Embroidery Needle",
+"何本もの糸を通すため、穴が細長く大きく作られている。": "Has a long, large eye to fit several strands of thread.",
+"毛糸とじ針": "Tapestry Needle",
+"編み物をとじる太い針。先が丸く、穴がとても大きい。": "A thick needle for sewing up knitting. Blunt tip and a very large eye.",
+"毛糸（並太）": "Worsted Yarn",
+"セーターを編む太い糸。普通の針にはまず入らない。毛糸とじ針なら……？": "Thick yarn for knitting sweaters. It won't fit an ordinary needle. A tapestry needle, though…?",
+"タコ糸": "Kite String",
+"凧あげやチャーシューを縛る丈夫な木綿糸。": "Strong cotton string for flying kites or tying up roast pork.",
+"刺しゅう糸（6本どり）": "Embroidery Floss (6-strand)",
+"細い糸が6本より合わさった糸。刺しゅう針と相性が良い。": "Six fine strands twisted together. Pairs well with the embroidery needle.",
+"手縫い糸": "Hand-sewing Thread",
+"ボタン付けや裾上げに使う普通の糸。": "Ordinary thread for sewing on buttons and hemming.",
+"ミシン糸（60番）": "Machine Thread (#60)",
+"ミシン用の細い糸。「番手」の数字が大きいほど細くなる。": "Fine thread for sewing machines. The higher the number, the thinner it is.",
+"絹糸": "Silk Thread",
+"蚕のまゆから作る、細くてつややかな糸。": "Fine, glossy thread made from silkworm cocoons.",
+"テグス（0.6号）": "Nylon Line (0.6)",
+"釣り糸にも使う透明なナイロン糸。ビーズ針と相性が良い。": "Clear nylon line, also used for fishing. Pairs well with the beading needle.",
+"針金の輪で糸を引き込む、昔ながらの道具。1つ使うと、そのステージをクリアするまで当たりの幅が大きく広がる。": "An old-fashioned tool that pulls thread through with a wire loop. Using one makes the target much wider until you clear the stage.",
+"糸の先を斜めに切って細く尖らせると、穴の縁に当たっても滑り込む。1つ使うと、そのステージをクリアするまで効果が続く。": "Snip the thread's tip at an angle so it slides in even if it hits the edge of the eye. Lasts until you clear the stage.",
+"ちゃぶ台": "The Low Table",
+"まずは基本": "The basics",
+"糸は左右に動き続けています。針はじっとしています。": "The thread keeps moving left and right. The needle stays still.",
+"糸の先が穴の真下に来た瞬間にタップ。": "Tap the moment the tip of the thread is right below the eye.",
+"公園のブランコ": "Park Swing",
+"針がゆれる": "The needle swings",
+"ブランコをこぎながら糸通し。針を持つ手ごと、左右にゆれます。": "Threading a needle on a swing. The hand holding the needle swings left and right.",
+"糸が届くまでには少し時間がかかります。届くころに針がどこにいるかを先読みしてタップ。": "The thread takes a moment to arrive. Predict where the needle will be when it gets there.",
+"扇風機の前": "In Front of the Fan",
+"風で糸が流される": "Wind blows the thread",
+"扇風機の風で、進んでいく糸が風下に流されます。": "The fan's wind pushes the flying thread downwind.",
+"風上側に少しずらしてタップ。風の強さは左上に出ます。": "Aim a little upwind. Wind strength is shown at the top left.",
+"満員電車": "Packed Train",
+"ガタンと揺れる": "Jolts and bumps",
+"電車が一定のリズムで「ガタン」と揺れ、そのたびに針を持つ手がずれて、ゆっくり元に戻ります。": "The train jolts with a steady rhythm. Each jolt knocks the needle hand aside, and it slowly drifts back.",
+"「ガタン」のリズムを覚えて、揺れていない間に糸が届くように打とう。": "Learn the rhythm of the jolts and time the thread to arrive between them.",
+"雪の朝": "Snowy Morning",
+"手がかじかむ": "Numb hands",
+"寒さで糸を持つ手がぶるぶる震え、糸の先が細かく揺れます。震えは強くなったり弱くなったりします。": "Your thread hand shivers in the cold, and the tip jitters. The shivering comes and goes.",
+"震えがおさまった瞬間を狙おう。": "Aim for the moment the shivering calms down.",
+"船の上": "On a Boat",
+"ぜんぶ揺れる": "Everything rocks",
+"波で針が上下左右に揺れ、潮風で糸も流されます。": "Waves rock the needle in every direction, and the sea breeze blows the thread.",
+"これまでの応用。針の動きと風を両方読もう。": "Put it all together. Read both the needle's motion and the wind.",
+"夜なべ": "Late-night Sewing",
+"電灯がちらつく": "Flickering light",
+"夜なべ仕事。古い電灯が一定のリズムでふっと暗くなります。": "Sewing late into the night. An old lamp goes dark with a steady rhythm.",
+"電灯がチカチカしたら暗くなる合図。暗くなる前に打つか、暗い中でリズムを信じて打とう。": "A flicker means darkness is coming. Shoot before it goes dark, or trust the rhythm in the dark.",
+"ねこのいる部屋": "Room with a Cat",
+"ねこパンチ": "Cat punch",
+"ねこが糸に興味しんしん。一定のリズムで、飛んでいる糸にねこパンチしてきます。": "The cat is fascinated by the thread and swats at it with a steady rhythm.",
+"画面の右に耳が見えたらパンチの合図。パンチの合間に糸を届けよう。": "When ears appear on the right, a punch is coming. Send the thread between punches.",
+"宇宙ステーション": "Space Station",
+"無重力": "Zero gravity",
+"無重力で針がふわふわ漂います。左右だけでなく上下にも動きます。": "The needle floats in zero gravity, drifting up and down as well as sideways.",
+"上下に動くと、糸が届くタイミングも変わります。よく見て先読みしよう。": "When it moves up and down, the arrival timing changes too. Watch closely and predict.",
+"はるか彼方": "Far, Far Away",
+"最終章": "Final chapter",
+"これまでの仕掛けが組み合わさって登場。針ははるか遠くにあります。": "Every twist so far, combined. And the needle is very far away.",
+"金色の輪が穴の位置の目印。100面目、伝説の一針を通せるか。": "The gold ring marks the eye. Stage 100: can you make the legendary stitch?",
+"基本": "Basic",
+"この章の仕掛けに慣れよう": "Get used to this chapter's twist",
+"ゆらゆら": "Sway",
+"糸が端でゆっくり、真ん中で速く動く": "The thread slows at the edges and speeds up in the middle",
+"小刻み": "Jitter",
+"糸の動く幅がせまくて速い": "The thread moves fast in a narrow range",
+"二本抜き": "Double Thread",
+"針が2本。手前の針が奥の針とそろった瞬間を狙って、2本まとめて通せ": "Two needles. Thread both at once when the front needle lines up with the back one",
+"気まぐれ": "Fickle",
+"糸が速くなったり遅くなったりする": "The thread speeds up and slows down",
+"大振り": "Wide Swing",
+"糸が大きく動く": "The thread moves a long way",
+"ためらい": "Hesitation",
+"糸がときどきピタッと止まる。止まった瞬間がチャンス？": "The thread sometimes stops dead. Is that your chance?",
+"精密": "Precision",
+"当たりの幅がせまい。そのかわりクリア報酬1.5倍": "A narrow target, but 1.5× clear reward",
+"早業": "Quick Hands",
+"糸がとても速い": "The thread is very fast",
+"総仕上げ": "Grand Finale",
+"気まぐれな糸で、2本まとめて通せ": "Thread two needles at once with a fickle thread",
+"（クリア済み：コインは出ません）": " (cleared: no coins)",
+"第{0}章　ステージ{1}〜{2}": "Chapter {0}  Stages {1}–{2}",
+"ステージ {0}　{1}・{2}": "Stage {0}  {1} · {2}",
+"　通した {0}/{1}": "  Threaded {0}/{1}",
+"弱い": "light",
+"ふつう": "medium",
+"強い": "strong",
+"暴風": "gale",
+"風 <span class=\"arr\">{0}</span> {1}": "Wind <span class=\"arr\">{0}</span> {1}",
+"挑戦 {0}回目": "Try #{0}",
+"広告を見て +{0}": "Watch ad +{0}",
+"　<b style=\"color:{0}\">相性◎ コイン2倍</b>": "  <b style=\"color:{0}\">Perfect pair: 2× coins</b>",
+"　<b>太すぎ…？</b>": "  <b>Too thick…?</b>",
+"使用中": "In use",
+"クリア報酬（{0}×{1}）": "Clear reward ({0}×{1})",
+"クリア報酬": "Clear reward",
+"王冠ボーナス": "Crown bonus",
+"チャレンジ参加賞": "Participation prize",
+"相性◎ コイン2倍（{0}×{1}）": "Perfect pair: 2× coins ({0}×{1})",
+"ど真ん中！": "Dead center!",
+"ギリギリ！": "Just made it!",
+"{0}回目の挑戦で成功！": "Success on try #{0}!",
+" 素手クリア！王冠ゲット": " Bare-hands clear! Crown earned",
+" 素手クリア": " Bare-hands clear",
+"<div class=\"tot\"><span>合計</span><span class=\"coin\">{0}</span></div>": "<div class=\"tot\"><span>Total</span><span class=\"coin\">{0}</span></div>",
+"<div><span>クリア済みのステージなので、コインはもらえません</span></div>": "<div><span>Already cleared, so no coins this time</span></div>",
+"広告で2倍に <span class=\"coin\" style=\"color:inherit\">+{0}</span>": "Double with an ad <span class=\"coin\" style=\"color:inherit\">+{0}</span>",
+"　全100ステージ制覇！": "  All 100 stages cleared!",
+"<br><b style=\"color:var(--kin)\">第{0}章クリア！ 広告でもらえるコインが {1} に</b>": "<br><b style=\"color:var(--kin)\">Chapter {0} cleared! Ads now give {1} coins</b>",
+"ガタン！": "Jolt!",
+"ぶるぶる…": "Brrr…",
+"1本目！": "First one!",
+"{0}本目！": "Number {0}!",
+"あと{0}本でクリア": "{0} more to clear",
+"ねこパンチ！": "Cat punch!",
+"耳が見えたらパンチの合図。合間をねらおう": "Ears mean a punch is coming. Aim between punches",
+"太すぎて入らない！": "Too thick to fit!",
+"穴より糸が太いみたい。お裁縫箱で針か糸を替えてみよう": "The thread is thicker than the eye. Try a different needle or thread in the Sewing Box",
+"空振り！": "Missed!",
+"穴まであと {0}mm": "{0}mm from the eye",
+"惜しい！": "So close!",
+"おっと！": "Oops!",
+"左": "left",
+"右": "right",
+"あと {0}mm {1}だった": "Needed {0}mm more to the {1}",
+"このステージをクリアするまで効果が続きます": "Lasts until you clear this stage",
+"持っていません": "You don't have any",
+"お裁縫箱で買えます": "Buy them in the Sewing Box",
+"でも、まだ穴より太くて入らない": "But it's still thicker than the eye",
+"これで穴に入るようになった！": "Now it fits through the eye!",
+"当たりの幅が {0}倍 に。": "Target is {0}× wider. ",
+"クリアするまで続きます": "Lasts until you clear",
+"チョキン！": "Snip!",
+"糸の先を斜めに切って細くした。{0}": "Snipped the tip at an angle. {0}",
+"糸通しをセット": "Threader set",
+"針の下のひし形の輪に糸が入ればOK。{0}": "Get the thread into the diamond loop under the needle. {0}",
+"+{0}コイン": "+{0} coins",
+"広告を見てくれてありがとう": "Thanks for watching",
+"広告を読み込めませんでした": "Couldn't load the ad",
+"時間をおいてもう一度お試しください": "Please try again in a moment",
+"<div class=\"tot\"><span>広告で2倍！</span><span class=\"coin\">+{0}</span></div>": "<div class=\"tot\"><span>Doubled with ad!</span><span class=\"coin\">+{0}</span></div>",
+"音：": "Sound: ",
+"オン": "On",
+"オフ": "Off",
+"<h3>第{0}章　{1}<span>{2}</span></h3>": "<h3>Chapter {0}  {1}<span>{2}</span></h3>",
+"・": " · ",
+"ステージ{0}": "Stage {0}",
+"（未開放）": " (locked)",
+"（クリア済み）": " (cleared)",
+"<span class=\"ez bad\">今の組み合わせだと入らない</span>": "<span class=\"ez bad\">Won't fit with your current combo</span>",
+"<span class=\"ez good\">これなら入るようになる</span>": "<span class=\"ez good\">This would make it fit</span>",
+"<span class=\"ez\">今と同じ</span>": "<span class=\"ez\">Same as now</span>",
+"<span class=\"ez good\">今より {0}倍 入りやすい</span>": "<span class=\"ez good\">{0}× easier than now</span>",
+"<span class=\"ez bad\">今より むずかしい（{0}倍）</span>": "<span class=\"ez bad\">Harder than now ({0}×)</span>",
+"入らない": "won't fit",
+"<b style=\"color:{0}\">相性◎　もらえるコインが2倍</b>": "<b style=\"color:{0}\">Perfect pair: 2× coins</b>",
+"相性ボーナスなし": "No pair bonus",
+"<div class=\"patch combo\"><div class=\"nm\">いまの組み合わせ</div><canvas class=\"pv\" data-pv=\"combo\"></canvas>\n      <div class=\"ds\">{0}{1} × {2}{3}　当たりの幅 {4}<br>{5}</div></div>": "<div class=\"patch combo\"><div class=\"nm\">Current combo</div><canvas class=\"pv\" data-pv=\"combo\"></canvas>\n      <div class=\"ds\">{0}{1} × {2}{3}  Target {4}<br>{5}</div></div>",
+"そろっている": "Matched",
+"<div class=\"patch combo\"><div class=\"nm\">相性のいい組み合わせ</div>\n      <div class=\"ds\">同じ色の針と糸を組み合わせると、<b>もらえるコインが2倍</b>になります。入りやすさは初期装備と同じくらいです。</div>\n      {0}</div>": "<div class=\"patch combo\"><div class=\"nm\">Perfect pairs</div>\n      <div class=\"ds\">Pair a needle and thread of the same color to get <b>2× coins</b>. They're about as easy to thread as the starting gear.</div>\n      {0}</div>",
+"<button class=\"btn sub sm\" disabled>使用中</button>": "<button class=\"btn sub sm\" disabled>In use</button>",
+"<button class=\"btn sub sm\" data-eq=\"{0}:{1}\">使う</button>": "<button class=\"btn sub sm\" data-eq=\"{0}:{1}\">Use</button>",
+"<button class=\"btn sub sm\" disabled>ステージ{0}<br>クリアで入荷</button>": "<button class=\"btn sub sm\" disabled>In stock after<br>stage {0}</button>",
+"<span class=\"tag hard\">むずかしい</span>": "<span class=\"tag hard\">Hard</span>",
+"<span class=\"tag\">初期装備</span>": "<span class=\"tag\">Starter</span>",
+"<span class=\"ez\">使用中</span>": "<span class=\"ez\">In use</span>",
+"<span class=\"pairline\" style=\"color:{0}\"><i style=\"background:{1}\"></i>同じ色の{2}（{3}）と組み合わせると コイン2倍</span>": "<span class=\"pairline\" style=\"color:{0}\"><i style=\"background:{1}\"></i>2× coins when paired with the same-color {3} ({2})</span>",
+"今より": "vs. now",
+"クリアまでずっと": "until cleared",
+"<div class=\"patch item\"><div><div class=\"nm\">{0}</div><div class=\"meter\">持っている数：{1}　{2}</div></div>\n        <button class=\"btn gold sm\" data-tool=\"{3}\" {4}><span class=\"coin\" style=\"color:inherit\">{5}</span></button>\n        <canvas class=\"pv\" data-pv=\"tool:{6}\"></canvas>\n        <div class=\"ds\">{7}<br>ゲーム画面の下のボタンで使います。ステージを出ると効果はなくなります。使うと王冠（素手クリア）はもらえません。</div></div>": "<div class=\"patch item\"><div><div class=\"nm\">{0}</div><div class=\"meter\">Owned: {1}  {2}</div></div>\n        <button class=\"btn gold sm\" data-tool=\"{3}\" {4}><span class=\"coin\" style=\"color:inherit\">{5}</span></button>\n        <canvas class=\"pv\" data-pv=\"tool:{6}\"></canvas>\n        <div class=\"ds\">{7}<br>Use it with the buttons at the bottom of the game screen. The effect ends when you leave the stage. Using one means no crown (bare-hands clear).</div></div>",
+"<div class=\"ds\">ブラウザ版ではダミーの画面が5秒出ます。</div>": "<div class=\"ds\">In the browser version, a 5-second placeholder appears.</div>",
+"<div class=\"patch item\"><div><div class=\"nm\">広告を見る</div><div class=\"meter\">短い動画を見て +{0}コイン（章をクリアするごとに +50）</div></div>\n      <button class=\"btn gold sm\" id=\"shopAd\">見る</button>{1}</div>": "<div class=\"patch item\"><div><div class=\"nm\">Watch an ad</div><div class=\"meter\">Watch a short video for +{0} coins (+50 per chapter cleared)</div></div>\n      <button class=\"btn gold sm\" id=\"shopAd\">Watch</button>{1}</div>",
+"ひとつかみ": "A handful",
+"120円": "¥120",
+"お裁縫箱いっぱい": "A full sewing box",
+"370円": "¥370",
+"呉服屋さん": "Kimono shop",
+"980円": "¥980",
+"<div class=\"patch item\"><div><div class=\"nm\">{0}</div><div class=\"meter\"><span class=\"coin\">{1}</span></div></div>\n        <button class=\"btn sub sm\" disabled>{2}</button><div class=\"ds\">アプリ版で購入できるようになります。</div></div>": "<div class=\"patch item\"><div><div class=\"nm\">{0}</div><div class=\"meter\"><span class=\"coin\">{1}</span></div></div>\n        <button class=\"btn sub sm\" disabled>{2}</button><div class=\"ds\">Available to buy in the app version.</div></div>",
+"買いました！": "Purchased!",
+"当たりの幅 ±{0}mm": "Target ±{0}mm",
+"太すぎて入らない": "Too thick to fit",
+"デバッグモード ON": "Debug mode ON",
+"デバッグモード OFF": "Debug mode OFF",
+"ゆれ {0}/{1}s": "sway {0}/{1}s",
+"風 {0}": "wind {0}",
+"ガタン {0}/{1}s": "jolt {0}/{1}s",
+"震え {0}": "shiver {0}",
+"上下 {0}": "bob {0}",
+"暗転 {0}s": "dark {0}s",
+"ねこ {0}s": "cat {0}s",
+"なし": "none",
+"ステージ {0}（{1}）  状態 {2}/{3}\n糸の速さ {4}  動く幅 ±{5}  動き {6}\n距離 {7}  到達時間 {8}s  針の位置 {9}\n仕掛け {10}\n当たり幅 ±{11}（{12} × {13}）\n直前のずれ {14}  挑戦回数 {15}": "Stage {0} ({1})  state {2}/{3}\nthread speed {4}  range ±{5}  motion {6}\ndistance {7}  flight {8}s  needle {9}\ntwists {10}\ntarget ±{11} ({12} × {13})\nlast miss {14}  tries {15}",
+"もう一度押すと初期化します": "Press again to erase",
+"初期化しました": "Erased",
+"エンドレス": "Endless",
+"広告を見て復活（1回だけ）": "Watch an ad to continue (once)",
+"ランキング": "Ranking",
+"タイトルへ": "Title",
+"0本": "0",
+"針がゆれはじめた！": "The needle starts to sway!",
+"風が出てきた！": "The wind is picking up!",
+"電車がガタンと揺れる！": "All aboard the bumpy train!",
+"手がかじかんできた…": "Your hands are getting cold…",
+"電灯がちらつきはじめた": "The light starts to flicker",
+"ねこがやってきた！": "Here comes the cat!",
+"無重力になった！": "Zero gravity!",
+"ここからは全部まぜこぜ！": "From here on, everything is mixed!",
+"ハートは{0}つ。何本通せるかな？": "{0} hearts. How many can you thread?",
+"どこまで通せる？": "How far can you go?",
+"1本通すたびに、次の針が出てきます。5本ごとに新しい仕掛けが加わり、40本からは仕掛けがまざります。": "Each time you thread a needle, the next one appears. A new twist joins every 5 needles, and from 40 on the twists are mixed.",
+"ハートは{0}つ。失敗すると1つ減り、なくなったら終わり。針と糸は全員同じで、道具は使えません。": "You have {0} hearts. A miss costs one; when they run out, the run ends. Everyone uses the same needle and thread, and tools are off.",
+"エンドレス　{0}本": "Endless  {0}",
+"ベスト {0}本": "Best {0}",
+"メリケン針 × 手縫い糸（道具なし・全員同じ）": "Sharps needle × Hand-sewing thread (no tools, same for everyone)",
+"{0}本！": "{0}!",
+"{0}本目から": "From needle {0}",
+"のこり ♥×{0}": "♥×{0} left",
+"{0}本": "{0}",
+"<b style=\"color:var(--kin)\">自己ベスト更新！</b>": "<b style=\"color:var(--kin)\">New personal best!</b>",
+"自己ベスト {0}本": "Personal best: {0}",
+"<div><span>通した本数のコイン</span><span class=\"coin\">{0}</span></div>": "<div><span>Coins for needles threaded</span><span class=\"coin\">{0}</span></div>",
+"自分の記録トップ10": "Your top 10",
+"世界ランキング": "World ranking",
+"まだ遊べません": "Not yet",
+"ステージ{0}をクリアすると遊べます": "Clear stage {0} to unlock",
+"復活！": "Back in!",
+"ハート1つで再開": "Continuing with 1 heart",
+"世界ランキングはアプリ版で見られます": "The world ranking is in the Android app",
+"ここでは自分の記録トップ10を表示しています": "Here you can see your own top 10",
+"Google Play ゲームにログインできませんでした": "Couldn't sign in to Google Play Games",
+"エラーコード {0}": "Error code {0}",
+"ログインすると世界ランキングが見られます": "Sign in to see the world ranking",
+"ランキングを開けませんでした": "Couldn't open the ranking",
+}};
+function tr(s,...a){const d=I18N[LANG]; let r=d&&d[s]!=null?d[s]:s; return a.length?r.replace(/\{(\d+)\}/g,(m,i)=>a[+i]):r;}
+function setLang(l){try{localStorage.setItem('app-lang',l)}catch(e){} location.reload();}
+const JPR=/[぀-ヿ一-鿿！-～]/, INL=new Set(['EM','B','BR','SMALL','STRONG','I','SPAN']);
+function inlineOnly(el){for(const c of el.childNodes) if(c.nodeType===1&&(!INL.has(c.tagName)||c.id||!inlineOnly(c))) return false; return true;}
+// static page text: whole rich paragraphs as one phrase, everything else text node by text node
+function trDom(root,collect){
+  const put=(k,f)=>collect?collect.push(k):f(tr(k));
+  const visit=el=>{ if(el.tagName==='SCRIPT'||el.tagName==='STYLE') return;
+    for(const at of ['placeholder','aria-label','title']){const v=el.getAttribute&&el.getAttribute(at); if(v&&JPR.test(v)) put(v,x=>el.setAttribute(at,x));}
+    const kids=[...el.childNodes];
+    if(kids.some(c=>c.nodeType===1)&&inlineOnly(el)&&kids.some(c=>c.nodeType===3&&JPR.test(c.nodeValue))){put(el.innerHTML.trim(),x=>el.innerHTML=x); return;}
+    for(const c of kids){ if(c.nodeType===3){const t=c.nodeValue.trim(); if(t&&JPR.test(t)) put(t,x=>c.nodeValue=c.nodeValue.replace(t,x));} else if(c.nodeType===1) visit(c);} };
+  visit(root);
+}
+document.documentElement.lang=LANG;
+if(window.__I18N_COLLECT){const a=[document.title]; trDom(document.body,a); window.__I18N_KEYS=a;}
+if(LANG!=='ja'){trDom(document.body); document.title=tr(document.title);}
+const $=id=>document.getElementById(id);
+// RELEASE is set by scripts/build.mjs for the store build; NATIVE is true inside the Android app
+const RELEASE=!!window.HARI_RELEASE;
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+// AdMob rewarded unit. This is Google's public TEST unit; replace it with your own before publishing.
+const AD_REWARDED_ID=window.HARI_AD_REWARDED_ID||'ca-app-pub-3940256099942544/5224354917';
+// interstitial (every 10 stage clears) and banner (menu screens only). Google TEST units are used only
+// in builds without real ad IDs; a store build that has a real rewarded ID but no real unit here skips that ad.
+const AD_TESTING=!window.HARI_AD_REWARDED_ID;
+const AD_INTER_ID=window.HARI_AD_INTERSTITIAL_ID||(AD_TESTING?'ca-app-pub-3940256099942544/1033173712':'');
+const AD_BANNER_ID=window.HARI_AD_BANNER_ID||(AD_TESTING?'ca-app-pub-3940256099942544/9214589741':'');
+const INTER_EVERY=10;
+
+/* ---------- data: real needles & threads ---------- */
+// E = eye length, h = shaft thickness, T = thread thickness (game units, 1u ≈ 0.08mm)
+const NEEDLES=[
+  {id:'beads', name:tr('ビーズ針'), E:9,  h:9,  price:0,    hard:true, desc:tr('ビーズを通すための極細の針。穴はとても小さい。上級者向け。')},
+  {id:'meriken',name:tr('メリケン針'),E:13, h:13, price:0,   desc:tr('いちばん普通の縫い針。明治時代にアメリカ（メリケン）から伝わったのが名前の由来。')},
+  {id:'shishu',name:tr('刺しゅう針'),E:18, h:15, price:2850, unlock:30, desc:tr('何本もの糸を通すため、穴が細長く大きく作られている。')},
+  {id:'toji',  name:tr('毛糸とじ針'),E:28, h:22, price:5650, unlock:50,desc:tr('編み物をとじる太い針。先が丸く、穴がとても大きい。')},
+];
+const THREADS=[
+  {id:'keito', name:tr('毛糸（並太）'),T:22, price:0,   hard:true, color:'#ecdcb8', fuzz:true, desc:tr('セーターを編む太い糸。普通の針にはまず入らない。毛糸とじ針なら……？')},
+  {id:'tako',  name:tr('タコ糸'),      T:12,  price:0,   hard:true, color:'#d9c49b', desc:tr('凧あげやチャーシューを縛る丈夫な木綿糸。')},
+  {id:'shishuito',name:tr('刺しゅう糸（6本どり）'),T:10,price:0,hard:true,color:'#e2558a',desc:tr('細い糸が6本より合わさった糸。刺しゅう針と相性が良い。')},
+  {id:'tenui', name:tr('手縫い糸'),    T:7,  price:0,   color:'#d2403a', desc:tr('ボタン付けや裾上げに使う普通の糸。')},
+  {id:'mishin',name:tr('ミシン糸（60番）'),T:4.5,price:1050,unlock:5,color:'#f3efe4',desc:tr('ミシン用の細い糸。「番手」の数字が大きいほど細くなる。')},
+  {id:'kinu',  name:tr('絹糸'),        T:3,price:1100,unlock:12, color:'#e9c46a', sheen:true, desc:tr('蚕のまゆから作る、細くてつややかな糸。')},
+  {id:'tegusu',name:tr('テグス（0.6号）'),T:1.8,price:1200,unlock:20,color:'rgba(214,236,255,.8)',desc:tr('釣り糸にも使う透明なナイロン糸。ビーズ針と相性が良い。')},
+];
+const COMPAT={'keito|toji':tr('毛糸とじ針'),'shishuito|shishu':tr('刺しゅう針'),'tegusu|beads':tr('ビーズ針')};
+const TOOLS=[
+  {id:'itotoshi',name:tr('糸通し'),price:120,desc:tr('針金の輪で糸を引き込む、昔ながらの道具。1つ使うと、そのステージをクリアするまで当たりの幅が大きく広がる。')},
+  {id:'hasami', name:tr('糸切りばさみ'),price:40,desc:tr('糸の先を斜めに切って細く尖らせると、穴の縁に当たっても滑り込む。1つ使うと、そのステージをクリアするまで効果が続く。')},
+];
+// matching needle and thread share a colour (the thread's own colour)
+const PAIR={keito:'#e8cf98',toji:'#e8cf98',shishuito:'#e2558a',shishu:'#e2558a',tegusu:'#7cc4f2',beads:'#7cc4f2'};
+function partnerOf(key,id){for(const k of Object.keys(COMPAT)){const [t,n]=k.split('|'); if(key==='needle'&&n===id) return THREADS.find(x=>x.id===t); if(key==='thread'&&t===id) return NEEDLES.find(x=>x.id===n);} return null;}
+const pdot=id=>PAIR[id]?`<i class="pd" style="background:${PAIR[id]}"></i>`:'';
+const DEFAULT_NEEDLE=NEEDLES[1], DEFAULT_THREAD=THREADS[3];
+const MM_PER_U=0.08;
+// economy: coins come from progress, not from replaying. Assuming ~15 misses per stage, each upgrade
+// unlocks a little before its target stage and costs ~12% more than what you will have earned by then
+// (mishin@8, kinu@16, tegusu@24, shishu@40, toji@65), so 1-4 ads close the gap.
+// Cleared stages pay nothing except a first crown.
+const REWARD={fail:5, crown:15, compatX:2};
+const clearCoins=n=>20+2*n;                                    // stage 1: 22 … stage 100: 220
+const clearedCount=()=>Object.keys(S.cleared).length;
+const chaptersCleared=()=>CHAPTERS.filter((_,i)=>{for(let n=i*10+1;n<=i*10+10;n++) if(!S.cleared[n]) return false; return true;}).length;
+const adCoins=()=>50+50*chaptersCleared();                    // 50, 100, 150 … +50 for every chapter cleared
+const unlocked=it=>!it.unlock||!!S.cleared[it.unlock];
+
+/* ---------- stages ---------- */
+const CHAPTERS=[
+  {id:'chabudai',name:tr('ちゃぶ台'),sub:tr('まずは基本'),what:tr('糸は左右に動き続けています。針はじっとしています。'),how:tr('糸の先が穴の真下に来た瞬間にタップ。')},
+  {id:'park',name:tr('公園のブランコ'),sub:tr('針がゆれる'),what:tr('ブランコをこぎながら糸通し。針を持つ手ごと、左右にゆれます。'),how:tr('糸が届くまでには少し時間がかかります。届くころに針がどこにいるかを先読みしてタップ。')},
+  {id:'fan',name:tr('扇風機の前'),sub:tr('風で糸が流される'),what:tr('扇風機の風で、進んでいく糸が風下に流されます。'),how:tr('風上側に少しずらしてタップ。風の強さは左上に出ます。')},
+  {id:'train',name:tr('満員電車'),sub:tr('ガタンと揺れる'),what:tr('電車が一定のリズムで「ガタン」と揺れ、そのたびに針を持つ手がずれて、ゆっくり元に戻ります。'),how:tr('「ガタン」のリズムを覚えて、揺れていない間に糸が届くように打とう。')},
+  {id:'snow',name:tr('雪の朝'),sub:tr('手がかじかむ'),what:tr('寒さで糸を持つ手がぶるぶる震え、糸の先が細かく揺れます。震えは強くなったり弱くなったりします。'),how:tr('震えがおさまった瞬間を狙おう。')},
+  {id:'sea',name:tr('船の上'),sub:tr('ぜんぶ揺れる'),what:tr('波で針が上下左右に揺れ、潮風で糸も流されます。'),how:tr('これまでの応用。針の動きと風を両方読もう。')},
+  {id:'night',name:tr('夜なべ'),sub:tr('電灯がちらつく'),what:tr('夜なべ仕事。古い電灯が一定のリズムでふっと暗くなります。'),how:tr('電灯がチカチカしたら暗くなる合図。暗くなる前に打つか、暗い中でリズムを信じて打とう。')},
+  {id:'cat',name:tr('ねこのいる部屋'),sub:tr('ねこパンチ'),what:tr('ねこが糸に興味しんしん。一定のリズムで、飛んでいる糸にねこパンチしてきます。'),how:tr('画面の右に耳が見えたらパンチの合図。パンチの合間に糸を届けよう。')},
+  {id:'space',name:tr('宇宙ステーション'),sub:tr('無重力'),what:tr('無重力で針がふわふわ漂います。左右だけでなく上下にも動きます。'),how:tr('上下に動くと、糸が届くタイミングも変わります。よく見て先読みしよう。')},
+  {id:'far',name:tr('はるか彼方'),sub:tr('最終章'),what:tr('これまでの仕掛けが組み合わさって登場。針ははるか遠くにあります。'),how:tr('金色の輪が穴の位置の目印。100面目、伝説の一針を通せるか。')},
+];
+const STAGES=100;
+function windLevel(){const w=Math.abs(G.cfg.wind); return w<12?1:w<22?2:w<30?3:4;}
+const SLOW={start:85,end:9,depth:0.9,vmin:170,vk:4.5};
+// world time the thread takes to reach the needle (used to make wind stages solvable)
+// mirrors the flight in update(): slow-motion near each needle, and the gentle restart after the first one
+function flyTimes(D,DA){let y=0,t=0,tA=0,sm=0,vNow=0,after=false; const v=300+D*0.22, dt=1/240;
+  for(const stop of (DA?[DA,D]:[D])){
+    while(y>-stop){const r=y+stop, smT=smooth(SLOW.start,SLOW.end,r); sm=after?Math.max(smT,sm-dt*1.4):smT; const ts=1-SLOW.depth*sm;
+      let ve=Math.min(v,SLOW.vmin+Math.max(r,0)*SLOW.vk); if(after){vNow=Math.min(ve,650,vNow+Math.max(400,v*1.2)*dt*ts); ve=vNow;}
+      y-=ve*dt*ts; t+=dt*ts;}
+    if(DA&&stop===DA){tA=t; after=true; vNow=SLOW.vmin*0.5;}
+  }
+  return {tA,tB:t};}
+function flyTime(D,DA){return flyTimes(D,DA).tB}
+function chapterOf(n){return CHAPTERS[Math.floor((n-1)/10)]}
+// the same ten twists run through every chapter, on top of the chapter's own trick
+const VARIANTS=[
+  {name:tr('基本'),     desc:tr('この章の仕掛けに慣れよう')},
+  {name:tr('ゆらゆら'), desc:tr('糸が端でゆっくり、真ん中で速く動く'), pattern:'sine'},
+  {name:tr('小刻み'),   desc:tr('糸の動く幅がせまくて速い'), A:0.55, sp:1.1},
+  {name:tr('二本抜き'), desc:tr('針が2本。手前の針が奥の針とそろった瞬間を狙って、2本まとめて通せ'), twin:true, sp:0.9},
+  {name:tr('気まぐれ'), desc:tr('糸が速くなったり遅くなったりする'), pattern:'jerky'},
+  {name:tr('大振り'),   desc:tr('糸が大きく動く'), A:1.45},
+  {name:tr('ためらい'), desc:tr('糸がときどきピタッと止まる。止まった瞬間がチャンス？'), pattern:'pause'},
+  {name:tr('精密'),     desc:tr('当たりの幅がせまい。そのかわりクリア報酬1.5倍'), tol:0.7, sp:0.85, bonus:1.5},
+  {name:tr('早業'),     desc:tr('糸がとても速い'), sp:1.25},
+  {name:tr('総仕上げ'), desc:tr('気まぐれな糸で、2本まとめて通せ'), pattern:'jerky', twin:true, sp:0.85},
+];
+// o (endless mode only): {i: chapter, k: variant, m: difficulty position 1-100, mix: tricks for the last tier}
+function stageCfg(n,o){
+  const i=o?o.i:Math.floor((n-1)/10), k=o?o.k:(n-1)%10, ch=CHAPTERS[i], m=o?o.m:n;
+  // difficulty rises across the game, with a dip at the start of each chapter to learn its new trick
+  const base=40+2.2*(m-1)+0.004*(m-1)*(m-1);
+  const c={n,ch,i,k, speed:base*(0.8+0.022*k), D:140+Math.pow(m-1,1.5)*3.5, A:44+m*0.35,
+    pattern:'tri', offX:0, sway:null, wind:0, shake:null, tremble:0, bob:0, dark:null, cat:null, float:null};
+  const off=[0,-0.35,0.3,-0.2,0.4,-0.1,0.25,-0.4,0.15,-0.3][(n*7)%10];
+  const v=VARIANTS[k]; c.v=v; c.need=v.need||1; c.tolMul=v.tol||1; c.bonus=v.bonus||1;
+  if(v.pattern) c.pattern=v.pattern; if(v.A) c.A*=v.A; if(v.sp) c.speed*=v.sp;
+  if(m>3) c.offX=off*c.A;
+  const sway=(S,P)=>{c.sway={S,P}};
+  switch(ch.id){
+    case 'park':  sway(10+k*3,3.6-k*0.15); break;
+    case 'fan':   c.wind=(n%2?1:-1)*(12+k*2.6); break;
+    case 'train': c.shake={K:9+k*1.6,J:2.0-k*0.06}; break;
+    case 'snow':  c.D=Math.min(c.D,620+k*30); c.tremble=1.8+k*0.35; if(k>=5) sway(6,4.2); break;
+    case 'sea':   sway(14+k*1.5,3.2-k*0.08); c.bob=10+k; c.wind=(n%2?1:-1)*(6+k*1.2); break;
+    case 'night': c.dark={P:3.4-k*0.08,len:0.9+k*0.05}; if(k>=4) sway(8+k,3.8); break;
+    case 'cat':   c.D=Math.min(c.D,600+k*40); c.cat={len:0.45}; if(k>=5) c.wind=(n%2?1:-1)*(8+k); break;
+    case 'space': c.float={Sx:14+k*2,Px:4.2-k*0.1,Sy:12+k*2.5,Py:2.9-k*0.05}; if(k>=6) c.tremble=1.5; break;
+    case 'far': {
+      if(!o){c.D=3000+k*250; c.speed=base*0.8;}
+      const mix=o?o.mix:[['sway'],['wind'],['shake'],['tremble'],['sway','wind'],['dark'],['float'],['shake','tremble'],['sway','dark'],['sway','wind','tremble']][k];
+      for(const m of mix){
+        if(m==='sway') sway(10,3.6); if(m==='wind') c.wind=(n%2?1:-1)*14; if(m==='shake') c.shake={K:10,J:2.0};
+        if(m==='tremble') c.tremble=2; if(m==='dark') c.dark={P:3.6,len:1.0}; if(m==='float') c.float={Sx:14,Px:4.4,Sy:14,Py:3.1};
+      }
+      if(n===100&&!o) c.D=5500;
+    }
+  }
+  // two needles: the near one (A) sits halfway and slides into line with the far one (B), rests there, then slides away
+  if(v.twin){const DA=Math.round(c.D-clamp(c.D*0.3,60,260)); const ft=flyTimes(c.D,DA); c.twin={DA,P:5.4,rest:3.2,S:c.A*0.9+20,gap:ft.tB-ft.tA,lead:c.wind*(ft.tB-ft.tA)};}
+  const T=(c.wind||c.cat)?flyTime(c.D,c.twin&&c.twin.DA):0;
+  // wind: place the needle so that the right aim is inside the thread's swing (aim = needle − drift)
+  if(c.wind) c.offX=c.wind*T+[0.3,-0.25,0.15,-0.35][n%4]*c.A;
+  // cat: leave a launch window between punches that is longer than the flight
+  if(c.cat) c.cat.P=T+c.cat.len+1.6-k*0.06;
+  return c;
+}
+const mod=(t,P)=>((t%P)+P)%P;
+function darkness(t){const d=G.cfg.dark; if(!d) return 0; const u=mod(t,d.P), s0=d.P-d.len; return smooth(s0,s0+0.3,u)*(1-smooth(d.P-0.3,d.P,u));}
+function flicker(t){const d=G.cfg.dark; if(!d) return 0; const u=mod(t,d.P), s0=d.P-d.len, w=u-(s0-0.8); return (w>0&&u<s0)? 0.22*(0.5-0.5*Math.cos(2*Math.PI*w*2.5)):0;}   // three slow dips before the light goes out
+function catPunch(t){const c=G.cfg.cat; if(!c) return 0; const u=mod(t,c.P), s0=c.P-c.len; return u>s0? Math.sin(Math.PI*(u-s0)/c.len):0;}
+function catWarn(t){const c=G.cfg.cat; if(!c) return 0; const u=mod(t,c.P), s0=c.P-c.len; return smooth(s0-1.1,s0-0.6,u)*(1-smooth(c.P-0.05,c.P,u));}
+
+/* ---------- save ---------- */
+const SAVE_KEY='hari-ana-challenge-v3';
+const fresh=()=>({daily:{},dStreak:0,dLast:0,dBest:0,bell:0,gift:{},revAt:0,revN:0,partyNames:[],coins:100,cleared:{},crowns:{},tries:{},owned:{},eq:{needle:'meriken',thread:'tenui'},tools:{itotoshi:1,hasami:2},sound:true,seenCh:{},endBest:0,endTop:[],seenEndless:0,pgPending:0});
+let S=fresh();
+try{const raw=localStorage.getItem(SAVE_KEY); if(raw) S=Object.assign(fresh(),JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+const owns=(it)=>it.price===0||!!S.owned[it.id];
+let END=null;   // endless-mode run state (null outside endless)
+const curNeedle=()=>END?DEFAULT_NEEDLE:(NEEDLES.find(x=>x.id===S.eq.needle)||DEFAULT_NEEDLE);
+const curThread=()=>END?DEFAULT_THREAD:(THREADS.find(x=>x.id===S.eq.thread)||DEFAULT_THREAD);
+const DBG={on:false,hit:false,always:false,slow:false,intro:false};
+try{Object.assign(DBG,JSON.parse(localStorage.getItem('hari-debug')||'{}'))}catch(e){}
+function saveDbg(){try{localStorage.setItem('hari-debug',JSON.stringify(DBG))}catch(e){}}
+const isCompat=()=>!!COMPAT[curThread().id+'|'+curNeedle().id];
+
+/* ---------- audio (synthesised, no files) ---------- */
+let AC=null, noiseBuf=null, master=null;
+function audio(){
+  if(!S.sound) return null;
+  if(!AC){
+    try{
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      master=AC.createGain(); master.gain.value=0.8; master.connect(AC.destination);
+      noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate);
+      const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    }catch(e){AC=null;return null}
+  }
+  if(AC.state==='suspended') AC.resume();
+  return AC;
+}
+function noise(t,dur,{type='bandpass',f=1000,q=1,g=0.5,attack=0.002,pan=0}={}){
+  const a=AC; const src=a.createBufferSource(); src.buffer=noiseBuf;
+  const fl=a.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q;
+  const gn=a.createGain(); gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(g,t+attack); gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  let out=gn;
+  if(a.createStereoPanner){const p=a.createStereoPanner(); p.pan.value=pan; gn.connect(p); out=p;}
+  src.connect(fl); fl.connect(gn); out.connect(master);
+  src.start(t, Math.random()*0.5); src.stop(t+dur+0.05);
+}
+function tone(t,dur,f1,f2,{type='sine',g=0.3}={}){
+  const a=AC; const o=a.createOscillator(); o.type=type; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  const gn=a.createGain(); gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(g,t+0.005); gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(gn); gn.connect(master); o.start(t); o.stop(t+dur+0.05);
+}
+const SFX={
+  slip(){if(!audio())return; const t=AC.currentTime; noise(t,0.35,{type:'highpass',f:3500,g:0.35,attack:0.04}); tone(t,0.5,880,1760,{g:0.12});},
+  whoosh(){if(!audio())return; const t=AC.currentTime; noise(t,0.25,{f:700,q:0.8,g:0.25,attack:0.05});},
+  cracker(){if(!audio())return; const t=AC.currentTime;
+    [[-0.7,0],[0.7,0.09]].forEach(([p,d])=>{noise(t+d,0.3,{type:'highpass',f:900,g:0.9,pan:p}); tone(t+d,0.09,160,60,{g:0.5}); noise(t+d+0.02,0.5,{f:5000,q:2,g:0.12,pan:p});});},
+  applause(){if(!audio())return; const t=AC.currentTime+0.15;
+    for(let i=0;i<140;i++){const u=Math.pow(Math.random(),1.6)*3.2; noise(t+u,0.035+Math.random()*0.03,{f:900+Math.random()*1800,q:1.2,g:(0.35-u*0.08)*(0.5+Math.random()*0.5),pan:Math.random()*1.6-0.8});}
+    tone(t+0.3,0.5,1900,2300,{g:0.06}); tone(t+0.55,0.6,2300,1700,{g:0.06});},
+  coin(){if(!audio())return; const t=AC.currentTime; tone(t,0.09,1320,1320,{type:'square',g:0.07}); tone(t+0.08,0.25,1760,1760,{type:'square',g:0.07});},
+  boing(){if(!audio())return; const t=AC.currentTime; tone(t,0.06,900,380,{type:'triangle',g:0.25}); tone(t+0.06,0.32,340,170,{type:'sine',g:0.28});},
+  whiff(){if(!audio())return; const t=AC.currentTime; tone(t,0.35,600,1200,{type:'sine',g:0.12});},
+  meow(){if(!audio())return; const t=AC.currentTime; tone(t,0.35,520,820,{type:'triangle',g:0.08}); tone(t+0.12,0.3,820,560,{type:'triangle',g:0.06});},
+  snip(){if(!audio())return; const t=AC.currentTime; noise(t,0.04,{type:'highpass',f:4000,g:0.5}); noise(t+0.07,0.05,{type:'highpass',f:3200,g:0.45}); tone(t+0.07,0.05,2400,1800,{type:'square',g:0.04});},
+  gatan(){if(!audio())return; const t=AC.currentTime; tone(t,0.12,90,50,{g:0.45}); noise(t,0.08,{type:'lowpass',f:400,g:0.3});},
+  center(){if(!audio())return; const t=AC.currentTime; [1047,1319,1568,2093].forEach((f,i)=>tone(t+i*0.06,0.4,f,f,{type:'triangle',g:0.13}));},
+  heart(k){if(!audio())return; const t=AC.currentTime; tone(t,0.12,140,58,{g:0.28+0.3*k}); tone(t+0.13,0.11,110,52,{g:0.18+0.2*k});},   // slow-motion heartbeat
+  tap(){if(!audio())return; const t=AC.currentTime; tone(t,0.05,700,500,{type:'triangle',g:0.12});},
+};
+function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ---------- canvas ---------- */
+const cv=$('c'), ctx=cv.getContext('2d');
+let W=1,H=1,DPR=1;
+function resize(){
+  const r=cv.getBoundingClientRect(); DPR=Math.min(window.devicePixelRatio||1,2.5);
+  W=Math.max(1,r.width); H=Math.max(1,r.height); cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+}
+window.addEventListener('resize',resize);
+
+/* ---------- game state ---------- */
+const G={mode:'menu',n:1,cfg:stageCfg(1),tw:0,ts:1,phase:0,aimX:0,tipX:0,tipY:0,baseX:0,flyX:0,drift:0,v:300,
+  st:'aim',rt:0,camK:0,sm:0,bend:0,bendDir:1,res:null,armed:{itotoshi:false,hasami:false},use:{},
+  shakePx:0,flash:0,snips:[],fanA:0,focus:[],fluff:[],passed:false,lastJolt:-1,confetti:[],floats:[],streaks:[],demo:true,resultShown:false};
+
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function tri(p,A){const per=4*A; let m=((p%per)+per)%per; return m<2*A? -A+m : 3*A-m;}
+function tremEnv(t){return 0.2+0.8*(0.5+0.5*Math.sin(2*Math.PI*t/3.3))}   // the shiver comes and goes
+function trem(t){const a=G.cfg.tremble; return a? a*tremEnv(t)*(0.55*Math.sin(t*6.1)+0.3*Math.sin(t*10.7+1.3)+0.15*Math.sin(t*17.3+2.1))*1.4 : 0}
+function shakeVal(t){const s=G.cfg.shake; if(!s) return 0; const k=Math.floor(t/s.J), u=t-k*s.J; return (k%2?1:-1)*s.K*(1-Math.exp(-u*28))*Math.exp(-u*2.6);}
+function needlePos(t){
+  const c=G.cfg; let x=c.offX, y=-c.D;
+  if(c.sway) x+=c.sway.S*Math.sin(2*Math.PI*t/c.sway.P);
+  x+=shakeVal(t);
+  if(c.bob) y+=c.bob*Math.sin(t*1.4);
+  if(c.float){x+=c.float.Sx*Math.sin(2*Math.PI*t/c.float.Px); y+=c.float.Sy*Math.sin(2*Math.PI*t/c.float.Py+1);}
+  return {x,y};
+}
+function tolOf(E,T,use={}){
+  const t=T*(use.hasami?0.5:1);
+  if(t>E*1.05) return -1;
+  let tol=(E-t)/2+Math.min(t*0.15,0.6);
+  if(use.hasami) tol+=1.2;            // a pointed tip slides in off the rim
+  if(use.itotoshi) tol+=8+E*0.3;
+  return tol;
+}
+function needleAPos(t){   // the near needle of a 二本抜き stage
+  const tw=G.cfg.twin, b=needlePos(t+tw.gap), u=mod(t,tw.P);
+  if(G.passedA&&G.ax!==undefined) return {x:G.ax,y:-tw.DA};   // stays put once the thread is through
+  const slide=u<tw.rest?0:tw.S*Math.sin(Math.PI*(u-tw.rest)/(tw.P-tw.rest));
+  return {x:b.x-tw.lead+slide, y:-tw.DA};
+}
+function aligned(t){const tw=G.cfg.twin; return tw&&mod(t,tw.P)<tw.rest;}
+function effThread(){return curThread().T*(G.use.hasami?0.5:1)}
+function tolerance(){const t=tolOf(curNeedle().E,curThread().T,G.use); return t<0?t:t*(G.cfg.tolMul||1)}
+function visUse(){return (G.st==='aim'||G.st==='retract')?G.armed:G.use}   // tools shown on screen: armed while aiming, in use while flying
+
+/* ---------- flow ---------- */
+const BANNER_AT=['title','stages','shop','result','endOver','party','pOver','daily'];
+function show(id){['title','stages','shop','result','ad','endOver','party','pHand','pOver','daily'].forEach(s=>$(s).hidden=(s!==id)); if(id) $('toast').style.opacity=0; $('hud').hidden=(G.mode!=='play'||id!==null&&id!=='result'&&id!=='ad'); banner(BANNER_AT.includes(id)); if(id==='title') renderTitle();}
+function refreshCoins(){['hudCoins','titleCoins','stCoins','shCoins','dyCoins'].forEach(i=>$(i).textContent=S.coins.toLocaleString());}
+
+function helpAfterMiss(){
+  const n=G.cfg.n; G.miss=(G.miss||0)+1; if(S.cleared[n]||G.armed.itotoshi||G.res.tol<0) return;
+  const has=(S.tools.itotoshi||0)>0;
+  if(has&&G.miss===6) setTimeout(()=>{if(G.mode==='play'&&!END){toast(tr('糸通しを使ってみる？'),tr('下の「糸通し」を押すと、当たりの幅がぐっと広がります'),2.6); nudge('tItotoshi');}},1500);
+  else if(!has&&G.miss>=8&&!S.gift[n]){S.gift[n]=1; S.tools.itotoshi=1; save();
+    setTimeout(()=>{if(G.mode==='play'&&!END){SFX.coin(); toast(tr('おばあちゃんから！'),tr('糸通しを1つもらった！下のボタンで使えます'),2.8); updateHud(); nudge('tItotoshi');}},1500);}
+}
+function nudge(id){const b=$(id); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');}
+function startStage(n){
+  if(webWalled(n)){G.mode='menu'; G.demo=true; G.st='aim'; openStages(); $('wall').hidden=false; return;}
+  END=null; G.miss=0; G.mode='play'; G.demo=false; G.n=n; G.cfg=stageCfg(n); G.tw=0; G.phase=Math.random()*4*G.cfg.A; G.st='aim'; G.camK=0;
+  G.streak=0; G.passedA=false; G.confetti=[]; G.floats=[]; G.lastJolt=-1; G.resultShown=false; G.armed={itotoshi:false,hasami:false}; G.use={};
+  G.tipY=0; G.baseX=0; makeStreaks();
+  show(null); updateHud();
+  const c=G.cfg;
+  if(!S.seenCh[c.i]||(DBG.on&&DBG.intro)){showIntro(); S.seenCh[c.i]=1; save();}
+  else toast(`${c.v.name}`,`${c.v.desc}`+(S.cleared[n]?tr('（クリア済み：コインは出ません）'):''),2.2);
+  $('hint').hidden=false;
+}
+function showIntro(){
+  const c=G.cfg;
+  $('inCh').textContent=tr('第{0}章　ステージ{1}〜{2}',c.i+1,c.i*10+1,c.i*10+10); $('inName').textContent=c.ch.name;
+  $('inWhat').textContent=c.ch.what; $('inHow').textContent=c.ch.how; $('intro').hidden=false;
+}
+function updateHud(){
+  const c=G.cfg; $('hudStage').textContent=tr('ステージ {0}　{1}・{2}',c.n,c.ch.name,c.v.name)+(c.need>1?tr('　通した {0}/{1}',G.streak,c.need):''); const wl=windLevel(); const hw=$('hudWind'); hw.hidden=!c.wind;
+  if(c.wind){hw.innerHTML=tr('風 <span class="arr">{0}</span> {1}',(c.wind>0?'➤':'◀').repeat(wl),[tr('弱い'),tr('ふつう'),tr('強い'),tr('暴風')][wl-1]); hw.style.setProperty('--gx',(c.wind>0?5:-5)+'px');}
+  document.querySelector('.tools').hidden=!!END;
+  if(END){endlessHud(); refreshCoins(); return;}
+  const tries=(S.tries[c.n]||0)+1; $('hudTries').textContent=tr('挑戦 {0}回目',tries); $('tAd').textContent=tr('広告を見て +{0}',adCoins());
+  const nd=curNeedle(), th=curThread();
+  $('hudGear').innerHTML=`${pdot(nd.id)}${nd.name} × ${pdot(th.id)}${th.name}`+(isCompat()?tr('　<b style="color:{0}">相性◎ コイン2倍</b>',PAIR[th.id]):'')+(th.T>nd.E*1.05?tr('　<b>太すぎ…？</b>'):'');
+  ['itotoshi','hasami'].forEach(k=>{
+    const cap=k[0].toUpperCase()+k.slice(1);
+    $('n'+cap).textContent=G.armed[k]?tr('使用中'):(S.tools[k]||0);
+    $('t'+cap).setAttribute('aria-pressed',G.armed[k]?'true':'false');
+  });
+  refreshCoins();
+}
+function launch(){
+  const c=G.cfg; G.st='fly';
+  if(G.demo){G.flyX=G.aimX; G.drift=0; G.v=300+c.D*0.22; G.rt=0; G.use={}; return;}
+  G.st='fly'; G.flyX=G.aimX; G.drift=0; G.v=300+c.D*0.22; G.rt=0; G.heartT=0;
+  G.use={};
+  G.use={...G.armed};   // tools stay on until the stage is cleared
+  if(!END) S.tries[c.n]=(S.tries[c.n]||0)+1;
+  if(END&&END.daily&&!END.practice) S.daily[END.n]={m:END.marks.slice(),mm:END.mm.slice(),s:dailySum(),fly:1};   // in flight: leaving now counts as a miss
+  save();
+  $('hint').hidden=true; SFX.whoosh(); updateHud();
+  if(!END) $('hudTries').textContent=tr('挑戦 {0}回目',S.tries[c.n]);
+}
+function resolve(np){
+  const nd=curNeedle(), T=effThread(); const dx=G.tipX-np.x; const tol=tolerance();
+  const ok=(DBG.on&&DBG.always&&!G.demo)||(tol>=0&&Math.abs(dx)<=tol+0.15);
+  const sideMiss=dx< -(nd.E/2+nd.h*0.8+T/2);
+  G.res={dx,tol,ok,np}; G.rt=0;
+  if(ok){
+    G.st='pass'; G.relX=clamp(dx,-Math.max(0,(nd.E-T)/2),Math.max(0,(nd.E-T)/2)); G.passed=true;
+    if(!G.demo) G.streak++; G.res.final=G.demo||G.streak>=G.cfg.need;
+    if(!G.demo){G.flash=1; SFX.slip();}
+  }else if(sideMiss){
+    G.st='whiff'; if(!G.demo) SFX.whiff();
+  }else{
+    G.st='fail'; G.tipY=np.y; G.bend=0; G.bendDir=dx>=0?1:-1; if(!G.demo){SFX.boing(); vibrate(25);}
+  }
+}
+function award(){
+  const c=G.cfg, r=G.res, nd=curNeedle(), th=curThread();
+  const lines=[]; let tot=0;
+  const fresh=!S.cleared[c.n], chBefore=chaptersCleared();
+  if(r.ok){
+    S.clears=(S.clears||0)+1; if(S.clears%INTER_EVERY===0) G.interDue=true;
+    if(fresh){lines.push([c.bonus>1?tr('クリア報酬（{0}×{1}）',c.v.name,c.bonus):tr('クリア報酬'),Math.round(clearCoins(c.n)*c.bonus)]); S.cleared[c.n]=1;}
+    const bare=nd.E<=DEFAULT_NEEDLE.E&&th.T>=DEFAULT_THREAD.T&&!G.use.itotoshi&&!G.use.hasami;
+    r.crown=bare; r.newCrown=bare&&!S.crowns[c.n]; if(bare) S.crowns[c.n]=1;
+    if(r.newCrown) lines.push([tr('王冠ボーナス'),REWARD.crown]);
+  }else if(fresh) lines.push([tr('チャレンジ参加賞'),REWARD.fail]);
+  lines.forEach(l=>tot+=l[1]);
+  if(isCompat()&&tot>0){lines.push([tr('相性◎ コイン2倍（{0}×{1}）',nd.name,th.name),tot]); tot*=REWARD.compatX;}
+  S.coins+=tot; save(); r.lines=lines; r.tot=tot; r.chUp=chaptersCleared()>chBefore;
+  if(tot>0){floatText(`+${tot}`,W/2,H*0.5,'#e5b54c'); SFX.coin();}
+  refreshCoins();
+}
+const isCenter=r=>!!r&&r.ok&&Math.abs(r.dx)<Math.max(0.8,r.tol*0.15);
+function showResult(){
+  const r=G.res, c=G.cfg, nd=curNeedle(), T=effThread();
+  const ad=Math.abs(r.dx), clean=(nd.E-T)/2;
+  $('resGrade').textContent= isCenter(r)?tr('ど真ん中！'): ad>clean?tr('ギリギリ！'):tr('通った！');
+  $('resTries').textContent=tr('{0}回目の挑戦で成功！',S.tries[c.n]);
+  const cb=$('resCrown');
+  if(r.crown){cb.hidden=false; cb.innerHTML=crownSvg(22)+(r.newCrown?tr(' 素手クリア！王冠ゲット'):tr(' 素手クリア'));} else cb.hidden=true;
+  $('resLines').innerHTML=r.lines.map(([k,v])=>`<div><span>${k}</span><span class="coin">${v}</span></div>`).join('')+tr('<div class="tot"><span>合計</span><span class="coin">{0}</span></div>',r.tot);
+  $('resNext').hidden=c.n>=STAGES;
+  $('resDouble').hidden=r.tot<=0;
+  if(r.tot<=0) $('resLines').innerHTML=tr('<div><span>クリア済みのステージなので、コインはもらえません</span></div>'); $('resDouble').innerHTML=tr('広告で2倍に <span class="coin" style="color:inherit">+{0}</span>',r.tot);
+  G.resultShown=true; show('result'); $('hud').hidden=true;
+  if(c.n>=STAGES) $('resTries').textContent+=tr('　全100ステージ制覇！');
+  else if(r.chUp) askReview();
+  if(r.chUp&&c.n<STAGES) $('resTries').innerHTML+=tr('<br><b style="color:var(--kin)">第{0}章クリア！ 広告でもらえるコインが {1} に</b>',c.i+1,adCoins());
+}
+function toast(big,small,dur=1.4){
+  const t=$('toast'); $('toastBig').textContent=big; $('toastSmall').textContent=small||''; t.style.opacity=1;
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.opacity=0,dur*1000);
+}
+function floatText(text,x,y,color,size=30){G.floats.push({text,x,y,color,size,t:0});}
+function crownSvg(s){return `<svg class="cr" width="${s}" height="${s*0.8}" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 14 L1 4 L6 8 L10 1 L14 8 L19 4 L18 14 Z" fill="#e5b54c" stroke="#121b31" stroke-width="1.4" stroke-linejoin="round"/></svg>`}
+
+/* ---------- confetti ---------- */
+const CONF_COLORS=['#d2403a','#e5b54c','#ece6d6','#5fb3a1','#e2558a','#7fa6ff'];
+function burst(){
+  for(const side of [-1,1]){
+    const x0=side<0?0:W, y0=H;
+    for(let i=0;i<90;i++){
+      const ang=(side<0?-Math.PI/2+0.15:-Math.PI/2-0.15)+side*(0.15+Math.random()*0.55);
+      const sp=650+Math.random()*700;
+      G.confetti.push({x:x0,y:y0,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r:Math.random()*6.28,vr:(Math.random()-.5)*14,
+        w:5+Math.random()*6,h:8+Math.random()*8,c:CONF_COLORS[i%CONF_COLORS.length],life:3+Math.random()*1.5});
+    }
+  }
+}
+function makeStreaks(){G.streaks=[];for(let i=0;i<9;i++)G.streaks.push({x:Math.random(),y:Math.random(),l:0.05+Math.random()*0.1,s:0.6+Math.random()*0.8});
+  G.fluff=[];for(let i=0;i<4;i++)G.fluff.push({x:Math.random(),y:Math.random(),r:1.5+Math.random()*2.5,p:Math.random()*6,s:0.5+Math.random()*0.6});}
+
+/* ---------- update ---------- */
+function update(dt){
+  const c=G.cfg, nd=curNeedle(), T=effThread();
+  // time scale (slow motion) comes from the previous frame's state
+  const dtw=dt*G.ts; G.tw+=dtw; G.rt+=dt;
+  const np=needlePos(G.tw);
+
+  // train jolt cue
+  if(c.shake){const k=Math.floor(G.tw/c.shake.J); if(k!==G.lastJolt){G.lastJolt=k; if(G.mode==='play'){SFX.gatan(); G.shakePx=Math.min(10,c.shake.K*0.7); floatText(tr('ガタン！'),W*0.74,H*0.34,'#ece6d6',24);}}}
+  if(c.tremble&&G.mode==='play'){const e=tremEnv(G.tw); if(e>0.92&&!G.shiver){G.shiver=true; floatText(tr('ぶるぶる…'),W*0.26,H*0.72,'#cfe3ff',20);} if(e<0.6) G.shiver=false;}
+  if(c.cat&&G.mode==='play'){const w=catWarn(G.tw)>0.5; if(w&&!G.meowed){G.meowed=true; SFX.meow();} if(!w) G.meowed=false;}
+  G.shakePx*=Math.exp(-dt*9);
+
+  if(G.st==='aim'){
+    let sp=c.speed*(c.pattern==='jerky'?(0.45+1.1*(0.5+0.5*Math.sin(G.tw*1.9))):1);
+    if(c.pattern==='pause') sp*=mod(G.tw,1.9)<0.5?0:1.35;   // stops for half a second every 1.9 s
+    G.phase+=dtw*sp;
+    G.aimX= c.pattern==='sine'? c.A*Math.sin(G.phase/c.A) : tri(G.phase,c.A);
+    G.tipX=G.aimX+trem(G.tw); G.tipY=0; G.ts=lerp(G.ts,1,clamp(dt*8,0,1)); G.sm=0;
+    G.camK+= (0-G.camK)*clamp(dt*5,0,1);
+    if(G.demo&&G.rt>1.2&&Math.abs(G.aimX-np.x)<2&&Math.random()<0.5) launch();
+  }
+  else if(G.st==='fly'){
+    // the thread runs in front of the needle and dives into the eye at the needle's centre line
+    const first=c.twin&&!G.passedA, tgt=first?needleAPos(G.tw):np;
+    const r=G.tipY-tgt.y, leg=first?c.twin.DA:(c.twin?c.D-c.twin.DA:c.D);
+    const zone=Math.max(110,Math.min(leg*0.55,520));
+    let camT=smooth(zone,20,r);
+    if(c.twin&&G.passedA){   // between the needles: stay close, ease out a little on long gaps, then settle on the far eye
+      const pr=clamp((-c.twin.DA-G.tipY)/(c.twin.DA-c.D+1e-6)*-1,0,1), dip=clamp((c.D-c.twin.DA)/3000,0.15,0.55);
+      camT=Math.max(camT,1-dip*Math.sin(Math.PI*pr));
+    }
+    G.camK+=(camT-G.camK)*clamp(dt*(c.twin&&G.passedA?4:8),0,1);
+    const smT=smooth(SLOW.start,SLOW.end,r);
+    G.sm=(c.twin&&G.passedA)?Math.max(smT,G.sm-dt*1.4):smT;   // ease out of the first slow-motion instead of snapping
+    G.ts=1-SLOW.depth*G.sm;
+    if(!G.demo&&G.sm>0.12){G.heartT-=dt; if(G.heartT<=0){G.heartT=lerp(0.5,0.3,G.sm); SFX.heart(G.sm); vibrate(12);}}
+    G.drift+=c.wind*dtw;
+    let vEff=Math.min(G.v,SLOW.vmin+Math.max(r,0)*SLOW.vk);
+    if(c.twin&&G.passedA){G.vNow=Math.min(vEff,650,G.vNow+Math.max(400,G.v*1.2)*dtw); vEff=G.vNow;}   // pick up speed gradually after the first needle
+    G.tipY-=vEff*dtw;
+    G.tipX=G.flyX+G.drift+trem(G.tw);
+    if(catPunch(G.tw)>0.5){   // the cat bats the flying thread away
+      G.res={dx:99,tol:tolerance(),ok:false,np,cat:true}; G.rt=0; G.st='whiff'; G.drift-=70;
+      if(!G.demo){SFX.boing(); vibrate(25);}
+    }
+    else if(G.tipY<=tgt.y){
+      if(first){   // through the near needle? keep going to the far one
+        const dx=G.tipX-tgt.x, tol=tolerance();
+        if((DBG.on&&DBG.always&&!G.demo)||(tol>=0&&Math.abs(dx)<=tol+0.15)){G.passedA=true; G.ax=tgt.x; G.vNow=SLOW.vmin*0.5; if(!G.demo){SFX.slip(); floatText(tr('1本目！'),W*0.5,H*0.36,'#ece6d6',28);}}
+        else {resolve(tgt); G.res.atA=true;}
+      } else resolve(np);
+    }
+  }
+  else if(G.st==='pass'){
+    // hit-stop, then a slow pull through the eye, then back to normal speed
+    G.ts= G.rt<0.1?0.0: G.rt<0.4?0.15: lerp(0.15,1,smooth(0.4,0.8,G.rt));
+    G.sm=1-smooth(0.35,0.9,G.rt);
+    const target=np.y-80; G.tipY=Math.max(target,G.tipY-120*dtw*(1+G.rt*3));
+    G.tipX=np.x+G.relX;
+    if(END&&!G.demo){   // endless: count it and bring the next needle
+      if(G.rt>=0.35&&!G.res.burst){G.res.burst=true; endlessPass();}
+      if(G.rt>1.2) endlessNext();
+    }else if(!G.res.final){   // a streak stage: one down, more to go
+      if(G.rt>=0.35&&!G.res.burst){G.res.burst=true; SFX.coin(); vibrate(30); toast(tr('{0}本目！',G.streak),tr('あと{0}本でクリア',c.need-G.streak),1.3); updateHud();}
+      if(G.rt>1.2) retract();
+    }else{
+    if(G.rt>=0.35&&!G.res.burst){G.res.burst=true; if(!G.demo){burst(); SFX.cracker(); SFX.applause(); vibrate([30,40,60]); award();}}
+    if(!G.demo&&G.rt>1.8&&!G.resultShown) showResult();
+    }
+    if(G.demo&&G.rt>2.4) retract();
+  }
+  else if(G.st==='fail'||G.st==='whiff'){
+    G.ts=lerp(G.ts,1,clamp(dt*5,0,1)); G.sm=Math.max(0,G.sm-dt*3);
+    if(G.st==='fail'){G.bend=Math.min(1,G.bend+dt*5);}
+    else{G.tipY-=G.v*0.6*dtw; G.tipX=G.flyX+G.drift+trem(G.tw);}
+    if(!G.res.told&&G.rt>0.12){
+      G.res.told=true;
+      if(!G.demo){
+        const r=G.res;
+        if(r.cat) toast(tr('ねこパンチ！'),tr('耳が見えたらパンチの合図。合間をねらおう'),1.6);
+        else if(r.tol<0) toast(tr('太すぎて入らない！'),tr('穴より糸が太いみたい。お裁縫箱で針か糸を替えてみよう'),2.4);
+        else if(G.st==='whiff') toast(tr('空振り！'),tr('穴まであと {0}mm',Math.max(0.01,(Math.abs(r.dx)-r.tol)*MM_PER_U).toFixed(2)),1.4);
+        else{const miss=(Math.abs(r.dx)-r.tol)*MM_PER_U; toast(miss<0.25?tr('惜しい！'):tr('おっと！'),tr('あと {0}mm {1}だった',Math.max(0.01,miss).toFixed(2),r.dx>0?tr('左'):tr('右')),1.4);}
+        if(END) endlessMiss(); else {award(); helpAfterMiss();}
+      }
+    }
+    if(G.rt>(G.demo?1.2:0.95)){ if(END&&!G.demo&&END.hearts<=0){ if(!END.over) endlessOver(); } else retract(); }
+  }
+  else if(G.st==='retract'){
+    G.tipY=lerp(G.retractY,0,smooth(0,0.32,G.rt)); G.tipX=lerp(G.retractX,G.aimX,smooth(0,0.32,G.rt));
+    G.camK+= (0-G.camK)*clamp(dt*7,0,1); G.ts=1; G.sm=0;
+    if(G.rt>=0.34){G.st='aim'; G.tipX=G.aimX; G.passed=false; G.passedA=false; if(G.mode==='play') updateHud();}
+  }
+  G.baseX+=(G.tipX-G.baseX)*clamp(dt*2.5,0,1);
+  G.flash=Math.max(0,G.flash-dt*3.5);
+  for(const p of G.snips){p.t+=dt; p.vy+=500*dt; p.y+=p.vy*dt; p.x+=p.vx*dt; p.r+=dt*6;} G.snips=G.snips.filter(p=>p.t<1.2); G.fanA+=dt*(4+Math.abs(c.wind)*0.5)*Math.sign(c.wind||1);
+
+  // confetti & floats (real time)
+  for(const p of G.confetti){p.vy+=1100*dt; p.vx*=Math.exp(-dt*1.6); p.vy*=Math.exp(-dt*1.2); p.x+=p.vx*dt; p.y+=p.vy*dt; p.r+=p.vr*dt; p.life-=dt;}
+  G.confetti=G.confetti.filter(p=>p.life>0&&p.y<H+40);
+  for(const f of G.floats) f.t+=dt; G.floats=G.floats.filter(f=>f.t<1.2);
+  for(const s of G.streaks){s.x+=Math.sign(c.wind||0)*s.s*dt*(0.5+Math.abs(c.wind)/18)*G.ts; if(s.x>1.3)s.x=-0.3; if(s.x<-0.3)s.x=1.3;}
+  for(const f of G.fluff){f.x+=Math.sign(c.wind||0)*f.s*dt*(0.3+Math.abs(c.wind)/30)*G.ts; if(f.x>1.1)f.x=-0.1; if(f.x<-0.1)f.x=1.1;}
+}
+function retract(){if(G.st!=='pass'){G.passed=false; G.passedA=false;} G.st='retract'; G.rt=0; G.retractY=G.tipY; G.retractX=G.tipX; G.bend=0; G.use={}; G.res&&(G.res.done=true);}
+
+/* ---------- draw ---------- */
+function camera(){
+  const c=G.cfg, nd=curNeedle(), nb=needlePos(G.tw);
+  const onA=c.twin&&!G.passedA&&(G.st==='aim'||G.st==='fly'||((G.st==='fail'||G.st==='whiff')&&G.res&&G.res.atA));
+  let np=onA?needleAPos(G.tw):nb;
+  if(c.twin&&G.passedA&&G.st!=='retract'){   // glide the focus from the near eye to the far one as the thread travels
+    const ay=-c.twin.DA, pr=clamp((ay-G.tipY)/(ay-nb.y),0,1), e=pr*pr*(3-2*pr);
+    np={x:lerp(G.ax,nb.x,e),y:lerp(ay,nb.y,e)};
+  }
+  const spanX=2*c.A+2*Math.abs(c.offX)+90;
+  const s0=Math.min(H*0.58/(c.D+50), W*0.86/spanX, 3.4);
+  const c0x=c.offX*0.5, c0y=-c.D-(H*0.24-H/2)/s0;
+  const s1=Math.min(W/(nd.E*2.2+34), 11);
+  const k=G.camK*G.camK*(3-2*G.camK);
+  const s=Math.exp(lerp(Math.log(s0),Math.log(s1),k));
+  // keep the eye on screen while zooming: move its screen position toward the centre
+  const ex0=(np.x-c0x)*s0+W/2, ey0=(np.y-c0y)*s0+H/2;
+  const ex=lerp(ex0,W/2,k), ey=lerp(ey0,H*0.46,k);
+  let cx=np.x-(ex-W/2)/s, cy=np.y-(ey-H/2)/s;
+  if(G.shakePx>0.3){cx+=(Math.random()-.5)*G.shakePx/s; cy+=(Math.random()-.5)*G.shakePx/s;}
+  return {s,cx,cy,np:nb,focus:np};
+}
+function drawNeedle(x,y,nd){
+  const E=nd.E,h=nd.h,L=300+E*3, xl=x-E/2-h*0.85, xr=x+L, r=h/2;
+  ctx.beginPath();
+  ctx.moveTo(xl+r,y-r); ctx.lineTo(xr-90,y-r*0.82); ctx.lineTo(xr,y); ctx.lineTo(xr-90,y+r*0.82); ctx.lineTo(xl+r,y+r);
+  ctx.arc(xl+r,y,r,Math.PI/2,Math.PI*1.5); ctx.closePath();
+  const hi=h*0.42, hr=hi/2, hx0=x-E/2, hx1=x+E/2;
+  ctx.moveTo(hx0+hr,y-hr); ctx.lineTo(hx1-hr,y-hr); ctx.arc(hx1-hr,y,hr,-Math.PI/2,Math.PI/2); ctx.lineTo(hx0+hr,y+hr); ctx.arc(hx0+hr,y,hr,Math.PI/2,Math.PI*1.5); ctx.closePath();
+  const g=ctx.createLinearGradient(0,y-r,0,y+r);
+  g.addColorStop(0,'#5d6676'); g.addColorStop(0.3,'#f6f8fb'); g.addColorStop(0.55,'#b9c1cd'); g.addColorStop(1,'#4c5463');
+  ctx.fillStyle=g; ctx.fill('evenodd');
+  ctx.lineWidth=Math.max(0.4,h*0.04); ctx.strokeStyle='rgba(18,27,49,.55)'; ctx.stroke();
+}
+function drawThread(s,top,bot,behind){
+  // draws only the part of the thread between y=top and y=bot; 'behind' parts have gone through an eye
+  const layer=behind?'back':'front', throughEye=behind||top>-1e4;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-1e5,top,2e5,bot-top); ctx.clip();
+  const th=curThread(), T=th.T, nd=curNeedle();
+  const thin=!!visUse().hasami&&G.st!=='fail', Tt=T*0.5, cut=Math.min(36,Math.max(T*4,24));
+  const tipX=G.tipX, tipY=G.tipY;
+  const baseY=tipY+Math.max(700,H/s*1.3);
+  const w=G.cfg.wind||0, bow=w*1.4*(1+0.18*Math.sin(G.tw*9));   // wind bends the hanging thread
+  let px=tipX, py=tipY;
+  if(G.st==='fail'){px=tipX+G.bendDir*G.bend*T*1.6; py=tipY+G.bend*T*0.9;}
+  const throughA=G.cfg.twin&&G.passedA&&G.st!=='aim';
+  const straight=throughA?(G.cfg.twin.DA*-1+nd.h+30-tipY):G.st==='pass'?(G.res.np.y+nd.h+30-tipY):Math.max(42,110/s);
+  const sy=tipY+Math.max(42,straight);
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  const path=()=>{ctx.beginPath();
+    if(thin) ctx.moveTo(tipX,tipY+cut); else ctx.moveTo(px,py);
+    if(G.st==='fail') ctx.quadraticCurveTo(tipX,tipY+T*0.4,tipX,tipY+T*3);
+    ctx.lineTo(tipX,sy); ctx.bezierCurveTo(tipX+bow*0.5,sy+(baseY-sy)*0.35,G.baseX+bow,sy+(baseY-sy)*0.6,G.baseX+bow*0.6,baseY);};
+  const lw=Math.max(T,1.3/s)*(layer==='back'?0.82:1);
+  if(layer==='front'&&throughEye){ // shadow of the thread on the needle
+    ctx.save(); ctx.translate(T*0.55,T*0.45); path(); ctx.strokeStyle='rgba(8,12,24,.35)'; ctx.lineWidth=lw*1.15; ctx.stroke(); ctx.restore();}
+  if(th.fuzz){path(); ctx.strokeStyle='rgba(236,220,184,.28)'; ctx.lineWidth=lw*1.6; ctx.stroke();}
+  path(); ctx.strokeStyle=th.color; ctx.lineWidth=lw; ctx.stroke();
+  if(th.sheen||th.id==='tegusu'){path(); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=lw*0.3; ctx.stroke();}
+  // twist marks
+  if(T*s>5&&!th.id.startsWith('teg')){
+    ctx.strokeStyle='rgba(0,0,0,.18)'; ctx.lineWidth=Math.max(0.6/s,T*0.12);
+    for(let yy=tipY+T*1.5; yy<sy; yy+=T*1.3){ctx.beginPath(); ctx.moveTo(tipX-T/2,yy); ctx.lineTo(tipX+T/2,yy-T*0.5); ctx.stroke();}
+  }
+  if(thin){ // the cut end: narrower, with a slanted tip
+    const tw=Math.max(Tt,1.2/s)*(layer==='back'?0.82:1);
+    ctx.fillStyle=th.color;
+    ctx.beginPath(); ctx.moveTo(tipX-lw/2,tipY+cut+lw*0.4); ctx.lineTo(tipX+lw/2,tipY+cut+lw*0.4); ctx.lineTo(tipX+tw/2,tipY+cut-lw*0.6); ctx.lineTo(tipX-tw/2,tipY+cut-lw*0.6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tipX-tw/2,tipY+cut-lw*0.5); ctx.lineTo(tipX+tw/2,tipY+cut-lw*0.5); ctx.lineTo(tipX+tw/2,tipY); ctx.lineTo(tipX-tw/2,tipY+tw*1.2); ctx.fill();
+  }
+  if(layer==='back'){path(); ctx.strokeStyle='rgba(5,8,16,.38)'; ctx.lineWidth=lw; ctx.stroke();}  // farther away = darker
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#141b2e'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const c=G.cfg;
+
+  drawBackground(c);
+  if(c.wind) drawWind(c);
+
+  if(G.sm>0.01){ctx.fillStyle=`rgba(5,8,16,${0.55*G.sm})`; ctx.fillRect(0,0,W,H);}   // dim the room
+  const cam=camera(), nd=curNeedle();
+  ctx.save();
+  ctx.translate(W/2,H/2); ctx.scale(cam.s,cam.s); ctx.translate(-cam.cx,-cam.cy);
+  const tu=visUse(), thr=tu.itotoshi&&!(G.st==='pass'&&G.rt>0.6);
+  const pull=G.st==='pass'?1-smooth(0.05,0.45,G.rt):1;
+  if(thr) drawThreaderBack(cam.np,nd,cam.s);
+  const thruB=G.passed&&(G.st==='pass'||G.st==='retract'), INF=1e5, yB=cam.np.y;
+  if(c.twin){
+    const a=needleAPos(G.tw), thruA=G.passedA&&G.st!=='aim';
+    if(thruB) drawThread(cam.s,-INF,yB,true);
+    drawNeedle(cam.np.x,yB,nd);
+    if(thruA) drawThread(cam.s,thruB?yB:-INF,a.y,true);
+    drawNeedle(a.x,a.y,nd);
+    if(aligned(G.tw)&&G.st==='aim'){ctx.strokeStyle='rgba(229,181,76,.55)'; ctx.lineWidth=1.5/cam.s; ctx.setLineDash([5/cam.s,5/cam.s]); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(cam.np.x,yB); ctx.stroke(); ctx.setLineDash([]);}
+    drawThread(cam.s,thruA?a.y:-INF,INF,false);
+  }else{
+    if(thruB) drawThread(cam.s,-INF,yB,true);
+    drawNeedle(cam.np.x,yB,nd);
+    drawThread(cam.s,thruB?yB:-INF,INF,false);
+  }
+  if(thr) drawThreaderLoop(cam.np,nd,cam.s,tolOf(nd.E,curThread().T,tu)*pull);
+  for(const p of G.snips){ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=curThread().color; const T0=curThread().T; ctx.fillRect(-T0/2,-2.5,T0,5); ctx.restore();}
+  ctx.restore();
+
+  drawHand(cam,c);
+  // night: the lamp goes out
+  const dk=Math.max(darkness(G.tw),flicker(G.tw));
+  if(dk>0){ctx.fillStyle=`rgba(3,4,9,${0.86*dk})`; ctx.fillRect(0,0,W,H);}
+  drawDebug(cam,c);
+  if(c.cat) drawCat(c,(G.tipY-cam.cy)*cam.s+H/2);
+
+  // glint marker when the eye is tiny on screen
+  const eyePx=nd.E*cam.s;
+  if(eyePx<9){
+    const ex=(cam.np.x-cam.cx)*cam.s+W/2, ey=(cam.np.y-cam.cy)*cam.s+H/2;
+    const pr=12+3*Math.sin(performance.now()/260);
+    ctx.strokeStyle='rgba(229,181,76,.75)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(ex,ey,pr,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex-pr-6,ey); ctx.lineTo(ex-pr+3,ey); ctx.moveTo(ex+pr-3,ey); ctx.lineTo(ex+pr+6,ey); ctx.stroke();
+  }
+
+  // slow-motion: vignette + letterbox
+  if(G.sm>0.01){
+    const g=ctx.createRadialGradient(W/2,H*0.46,Math.min(W,H)*0.25,W/2,H*0.46,Math.max(W,H)*0.75);
+    g.addColorStop(0,'rgba(5,8,16,0)'); g.addColorStop(1,`rgba(5,8,16,${0.7*G.sm})`);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    drawFocusLines();
+    const bh=H*0.09*G.sm; ctx.fillStyle='#05080f'; ctx.fillRect(0,0,W,bh); ctx.fillRect(0,H-bh,W,bh);
+  }
+  if(G.flash>0){ctx.fillStyle=`rgba(255,250,235,${G.flash*0.75})`; ctx.fillRect(0,0,W,H);}
+  // confetti
+  for(const p of G.confetti){ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.scale(1,Math.abs(Math.cos(p.r*1.7))+0.15);
+    ctx.globalAlpha=clamp(p.life,0,1); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();}
+  // floats
+  ctx.textAlign='center';
+  for(const f of G.floats){ctx.font=`900 ${f.size}px "Zen Maru Gothic",system-ui,sans-serif`; ctx.globalAlpha=1-f.t/1.2; ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y-f.t*60);}
+  ctx.globalAlpha=1;
+}
+
+function drawFocusLines(){
+  // 集中線: a few thin, steady radial lines pointing at the eye
+  if(!G.focus.length){for(let i=0;i<32;i++) G.focus.push({a:(i+Math.random()*0.6)/32*Math.PI*2,r:0.5+Math.random()*0.15,w:0.003+Math.random()*0.004});}
+  const cx=W/2, cy=H*0.46, R=Math.hypot(W,H)*0.75, rIn=Math.min(W,H);
+  ctx.fillStyle=`rgba(236,230,214,${0.22*G.sm})`;
+  for(const f of G.focus){const r0=f.r*rIn*(1.25-0.25*G.sm);
+    ctx.beginPath(); ctx.moveTo(cx+Math.cos(f.a)*r0,cy+Math.sin(f.a)*r0);
+    ctx.lineTo(cx+Math.cos(f.a-f.w)*R,cy+Math.sin(f.a-f.w)*R); ctx.lineTo(cx+Math.cos(f.a+f.w)*R,cy+Math.sin(f.a+f.w)*R); ctx.fill();}
+}
+function drawWind(c){
+  const dir=Math.sign(c.wind), lvl=windLevel(), a=1-0.6*G.sm;
+  // electric fan at the upwind edge (indoors only)
+  if(c.ch.id==='fan'||c.ch.id==='cat'){
+  const fx=dir>0?-30:W+30, fy=H*0.66, fr=Math.min(110,W*0.26);
+  ctx.save(); ctx.globalAlpha=0.4*a; ctx.translate(fx,fy);
+  ctx.strokeStyle='#ece6d6'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,fr,0,Math.PI*2); ctx.stroke();
+  for(let i=0;i<12;i++){const t=i/12*Math.PI*2; ctx.beginPath(); ctx.moveTo(Math.cos(t)*fr*0.2,Math.sin(t)*fr*0.2); ctx.lineTo(Math.cos(t)*fr,Math.sin(t)*fr); ctx.lineWidth=1; ctx.stroke();}
+  ctx.rotate(G.fanA); ctx.fillStyle='rgba(127,166,255,.55)';
+  for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3); ctx.beginPath(); ctx.ellipse(fr*0.5,0,fr*0.42,fr*0.2,0.35,0,Math.PI*2); ctx.fill();}
+  ctx.fillStyle='#ece6d6'; ctx.beginPath(); ctx.arc(0,0,fr*0.13,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+  // gust lines: wavy, longer and brighter when the wind is stronger
+  ctx.lineCap='round';
+  for(const st of G.streaks){const x=st.x*W, y=st.y*H, L=(0.08+lvl*0.05)*W*st.l*8;
+    ctx.strokeStyle=`rgba(236,230,214,${(0.12+lvl*0.05)*a})`; ctx.lineWidth=1+lvl*0.4;
+    ctx.beginPath(); for(let k=0;k<=8;k++){const xx=x-dir*L*k/8, yy=y+Math.sin(k*0.8+G.tw*6+st.y*20)*3*lvl; k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);} ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-dir*6,y-4); ctx.moveTo(x,y); ctx.lineTo(x-dir*6,y+4); ctx.stroke();}
+  // drifting lint (綿ぼこり)
+  for(const f of G.fluff){ctx.fillStyle=`rgba(236,230,214,${0.4*a})`; ctx.beginPath(); ctx.arc(f.x*W,f.y*H+Math.sin(G.tw*3+f.p)*10,f.r,0,Math.PI*2); ctx.fill();}
+}
+
+/* ---------- chapter backgrounds ----------
+   Layered scenes with grain and vignette. No grid and no straight vertical lines near the
+   middle of the screen, so nothing in the background can be used as an aiming guide. */
+const BGM=70; let bgKey='', bgCv=null;
+function rng(seed){let s=seed>>>0; return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);}
+function vgrad(g,y0,y1,stops){const gr=g.createLinearGradient(0,y0,0,y1); for(const [o,c] of stops) gr.addColorStop(o,c); return gr;}
+function glow(g,x,y,r,col){const gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r);}
+function rrect(g,x,y,w,h,r){g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();}
+function fillAll(g,W,H,style){g.fillStyle=style; g.fillRect(-BGM,-BGM,W+2*BGM,H+2*BGM);}
+function circle(g,x,y,r,col){g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill();}
+function finish(g,W,H,seed){
+  // film grain + vignette, baked once per scene
+  const r=rng(seed), n=Math.round((W+2*BGM)*(H+2*BGM)/55);
+  for(let i=0;i<n;i++){g.fillStyle=r()<0.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.06)'; g.fillRect(-BGM+r()*(W+2*BGM),-BGM+r()*(H+2*BGM),1.2,1.2);}
+  const v=g.createRadialGradient(W/2,H*0.45,Math.min(W,H)*0.35,W/2,H*0.45,Math.hypot(W,H)*0.7);
+  v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.45)'); fillAll(g,W,H,v);
+}
+function ridge(g,W,H,seed,base,amp,step,col){const r=rng(seed); g.fillStyle=col; g.beginPath(); g.moveTo(-BGM,H+BGM); let x=-BGM;
+  while(x<=W+BGM+step){g.lineTo(x,H*base-r()*amp); x+=step*(0.6+r()*0.8);} g.lineTo(W+BGM,H+BGM); g.fill();}
+
+const BG={
+  /* 1: a low round table in a lamp-lit room, with a pincushion, teacup and spool */
+  chabudai:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H+BGM,[[0,'#3b2a1d'],[0.55,'#2d2117'],[1,'#1a130e']]));
+      glow(g,W*0.35,-H*0.05,Math.max(W,H)*0.75,'rgba(255,190,110,.22)');
+      // hanging scroll at the far left edge, with an ink circle (円相)
+      g.fillStyle='#4a3524'; g.fillRect(-BGM,H*0.04,W*0.15+BGM,H*0.42);
+      g.fillStyle='#d9ccb0'; g.fillRect(-BGM,H*0.06,W*0.13+BGM,H*0.38);
+      g.strokeStyle='rgba(30,22,16,.55)'; g.lineWidth=5; g.lineCap='round'; g.beginPath(); g.arc(W*0.04,H*0.22,W*0.06,0.4,Math.PI*1.9); g.stroke();
+      // bokeh
+      const r=rng(4); for(let i=0;i<10;i++) circle(g,W*(0.3+r()*0.7),H*(0.02+r()*0.3),6+r()*20,`rgba(255,210,150,${0.03+r()*0.05})`);
+      // table
+      const tg=g.createLinearGradient(0,H*0.75,0,H*1.2); tg.addColorStop(0,'#5a3d27'); tg.addColorStop(1,'#2f2014');
+      g.fillStyle=tg; g.beginPath(); g.ellipse(W/2,H*1.1,W*1.05,H*0.33,0,0,Math.PI*2); g.fill();
+      g.strokeStyle='rgba(255,220,170,.18)'; g.lineWidth=4; g.stroke();
+      g.strokeStyle='rgba(0,0,0,.18)'; g.lineWidth=1.5;
+      for(let i=1;i<7;i++){g.beginPath(); g.ellipse(W/2+i*6,H*1.1,W*1.05-i*22,H*0.33-i*10,0,Math.PI*1.08,Math.PI*1.92); g.stroke();}
+      g.fillStyle='rgba(255,230,190,.07)'; g.beginPath(); g.ellipse(W*0.3,H*0.84,W*0.25,H*0.02,-0.05,0,Math.PI*2); g.fill();
+      // teacup
+      g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(W*0.15,H*0.915,W*0.09,H*0.012,0,0,Math.PI*2); g.fill();
+      const cg=g.createLinearGradient(W*0.08,0,W*0.22,0); cg.addColorStop(0,'#3f5246'); cg.addColorStop(0.4,'#6c8273'); cg.addColorStop(1,'#34453a');
+      g.fillStyle=cg; g.beginPath(); g.moveTo(W*0.08,H*0.835); g.lineTo(W*0.22,H*0.835); g.lineTo(W*0.21,H*0.91); g.quadraticCurveTo(W*0.15,H*0.925,W*0.09,H*0.91); g.fill();
+      g.fillStyle='#7d6a2e'; g.beginPath(); g.ellipse(W*0.15,H*0.836,W*0.07,H*0.008,0,0,Math.PI*2); g.fill();
+      // pincushion (針山) with pins
+      g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(W*0.84,H*0.925,W*0.11,H*0.012,0,0,Math.PI*2); g.fill();
+      g.fillStyle='#6b4a2e'; rrect(g,W*0.74,H*0.895,W*0.2,H*0.03,6); g.fill();
+      const pg=g.createRadialGradient(W*0.81,H*0.85,2,W*0.84,H*0.88,W*0.11); pg.addColorStop(0,'#e0675c'); pg.addColorStop(1,'#8e2a25');
+      g.fillStyle=pg; g.beginPath(); g.ellipse(W*0.84,H*0.9,W*0.095,H*0.05,0,Math.PI,0); g.fill();
+      const pins=[['#e5b54c',-0.05,-0.035],['#7fa6ff',0.02,-0.045],['#f3efe4',0.06,-0.03],['#5fb3a1',-0.02,-0.02]];
+      for(const [col,dx,dy] of pins){const x=W*(0.84+dx), y=H*(0.9+dy); g.strokeStyle='#c9ced6'; g.lineWidth=1.2; g.beginPath(); g.moveTo(x,y); g.lineTo(x-4,y-14); g.stroke(); circle(g,x-4,y-15,4,col);}
+      // spool
+      g.fillStyle='#8a6a48'; rrect(g,W*0.6,H*0.955,W*0.12,H*0.012,3); g.fill();
+      g.fillStyle='#b8453c'; rrect(g,W*0.612,H*0.932,W*0.096,H*0.024,3); g.fill();
+      g.fillStyle='#8a6a48'; rrect(g,W*0.6,H*0.927,W*0.12,H*0.01,3); g.fill();
+      finish(g,W,H,1);
+    },
+    a(g,W,H,t){g.strokeStyle='rgba(255,240,220,.09)'; g.lineWidth=4; g.lineCap='round';
+      for(let j=0;j<2;j++){g.beginPath(); for(let k=0;k<=14;k++){const y=H*0.825-k*6, x=W*(0.13+j*0.04)+Math.sin(k*0.55+t*1.8+j*2)*(3+k*0.4); k?g.lineTo(x,y):g.moveTo(x,y);} g.stroke();}}
+  },
+  /* 2: a park at dusk, with a swing set, slide, street lamp and the town beyond */
+  park:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H,[[0,'#151a3c'],[0.35,'#3a3366'],[0.6,'#8a5470'],[0.74,'#e08a66']]));
+      const r=rng(12); for(let i=0;i<40;i++) circle(g,r()*W,r()*H*0.3,r()*1.3,`rgba(255,255,255,${0.2+r()*0.5})`);
+      circle(g,W*0.18,H*0.1,W*0.05,'rgba(255,244,220,.9)'); circle(g,W*0.2,H*0.092,W*0.046,'#1d2148');
+      glow(g,W*0.7,H*0.74,W*0.8,'rgba(255,160,100,.35)');
+      // town on the horizon
+      g.fillStyle='#2c2340'; let x=-BGM; const rb=rng(5);
+      while(x<W+BGM){const w=14+rb()*26, h=H*(0.02+rb()*0.05); g.fillRect(x,H*0.74-h,w,h+4);
+        for(let k=0;k<3;k++) if(rb()<0.5){g.fillStyle='rgba(255,210,140,.6)'; g.fillRect(x+3+rb()*(w-6),H*0.74-h+4+rb()*(h-6),2,2); g.fillStyle='#2c2340';} x+=w+1;}
+      // ground
+      g.fillStyle='#1b1630'; g.beginPath(); g.moveTo(-BGM,H*0.77); g.quadraticCurveTo(W*0.3,H*0.72,W*0.6,H*0.76); g.quadraticCurveTo(W*0.85,H*0.79,W+BGM,H*0.745); g.lineTo(W+BGM,H+BGM); g.lineTo(-BGM,H+BGM); g.fill();
+      const rt=rng(7); for(let i=0;i<10;i++){const tx=i<5?-BGM+rt()*W*0.25:W*0.78+rt()*(W*0.22+BGM); circle(g,tx,H*(0.66+rt()*0.06),22+rt()*30,'#241e3e');}
+      // swing set at the left edge (slanted legs)
+      g.strokeStyle='#120f22'; g.lineWidth=6; g.lineCap='round';
+      g.beginPath(); g.moveTo(-BGM*0.3,H*0.86); g.lineTo(W*0.06,H*0.6); g.lineTo(W*0.2,H*0.85); g.moveTo(W*0.06,H*0.6); g.lineTo(-BGM,H*0.6); g.stroke();
+      g.lineWidth=2; g.beginPath(); g.moveTo(W*0.02,H*0.6); g.lineTo(W*0.0,H*0.75); g.stroke(); g.lineWidth=5; g.beginPath(); g.moveTo(-W*0.03,H*0.75); g.lineTo(W*0.04,H*0.75); g.stroke();
+      // slide at the right edge
+      g.lineWidth=7; g.beginPath(); g.moveTo(W*0.98,H*0.66); g.quadraticCurveTo(W*0.86,H*0.72,W*0.78,H*0.82); g.stroke();
+      g.lineWidth=5; g.beginPath(); g.moveTo(W*0.98,H*0.66); g.lineTo(W+BGM,H*0.85); g.stroke();
+      // street lamp
+      glow(g,W*0.9,H*0.55,W*0.3,'rgba(255,220,150,.35)'); circle(g,W*0.9,H*0.55,5,'#fff0c8');
+      g.lineWidth=4; g.beginPath(); g.moveTo(W*0.93,H*0.55); g.quadraticCurveTo(W*0.96,H*0.55,W*0.97,H*0.6); g.lineTo(W*0.97,H*0.8); g.stroke();
+      finish(g,W,H,2);
+    },
+    a(g,W,H,t){g.fillStyle='rgba(255,200,220,.08)';
+      for(let i=0;i<3;i++){const x=mod(i*W*0.45+t*7,W+220)-110, y=H*(0.16+i*0.09); g.beginPath(); g.ellipse(x,y,80,14,0,0,Math.PI*2); g.ellipse(x+45,y-8,50,13,0,0,Math.PI*2); g.fill();}
+      g.strokeStyle='rgba(15,12,30,.8)'; g.lineWidth=2;
+      for(let i=0;i<3;i++){const x=mod(t*30+i*70,W+200)-100, y=H*(0.4+i*0.03)+Math.sin(t+i)*8, f=Math.sin(t*8+i)*4; g.beginPath(); g.moveTo(x-8,y-2+f); g.quadraticCurveTo(x-3,y-5,x,y); g.quadraticCurveTo(x+3,y-5,x+8,y-2+f); g.stroke();}}
+  },
+  /* 3: a summer night in a tatami room: round window, bamboo, coil, wind chime, watermelon */
+  fan:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H+BGM,[[0,'#123440'],[0.6,'#15404b'],[1,'#0b1f26']]));
+      // round window with moon and bamboo
+      const cx=W*0.86, cy=H*0.12, R=W*0.21;
+      g.save(); g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.clip();
+      fillAll(g,W,H,vgrad(g,cy-R,cy+R,[[0,'#08142a'],[1,'#173452']]));
+      glow(g,cx-R*0.2,cy-R*0.3,R*0.9,'rgba(255,245,210,.35)'); circle(g,cx-R*0.2,cy-R*0.3,R*0.22,'#f6eecf');
+      g.strokeStyle='#07101c'; g.lineWidth=5; for(let i=0;i<3;i++){g.beginPath(); g.moveTo(cx+R*(0.1+i*0.25),cy+R); g.quadraticCurveTo(cx+R*(0.2+i*0.2),cy,cx+R*(0.05+i*0.3),cy-R); g.stroke();}
+      g.fillStyle='#07101c'; const rl=rng(17); for(let i=0;i<14;i++){const lx=cx+R*(rl()*0.9-0.1), ly=cy+R*(rl()*1.6-0.8); g.beginPath(); g.ellipse(lx,ly,R*0.16,R*0.035,-0.6+rl()*0.5,0,Math.PI*2); g.fill();}
+      g.restore();
+      g.strokeStyle='#5b4632'; g.lineWidth=8; g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.stroke();
+      // watermelon on a plate (right bottom)
+      g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(W*0.82,H*0.93,W*0.14,H*0.015,0,0,Math.PI*2); g.fill();
+      g.fillStyle='#d9d4c4'; g.beginPath(); g.ellipse(W*0.82,H*0.925,W*0.13,H*0.018,0,0,Math.PI*2); g.fill();
+      g.fillStyle='#2f6b3a'; g.beginPath(); g.moveTo(W*0.72,H*0.915); g.quadraticCurveTo(W*0.82,H*0.85,W*0.92,H*0.915); g.fill();
+      g.fillStyle='#e04a4a'; g.beginPath(); g.moveTo(W*0.735,H*0.912); g.quadraticCurveTo(W*0.82,H*0.86,W*0.905,H*0.912); g.fill();
+      g.fillStyle='#222'; for(let i=0;i<5;i++) circle(g,W*(0.77+i*0.025),H*(0.9-Math.sin(i/4*Math.PI)*0.015),1.8,'#1a1a1a');
+      // mosquito coil (蚊取り線香)
+      g.fillStyle='#3b3f3a'; g.beginPath(); g.ellipse(W*0.14,H*0.92,W*0.12,H*0.03,0,0,Math.PI*2); g.fill();
+      g.strokeStyle='#5f8a45'; g.lineWidth=4; g.beginPath();
+      for(let a=0;a<Math.PI*7;a+=0.15){const rr=3+a*2.1, x=W*0.14+Math.cos(a)*rr, y=H*0.905+Math.sin(a)*rr*0.35; a?g.lineTo(x,y):g.moveTo(x,y);} g.stroke();
+      circle(g,W*0.14+Math.cos(Math.PI*7)*(3+Math.PI*7*2.1),H*0.905,2.5,'#ff8a3a');
+      finish(g,W,H,3);
+    },
+    a(g,W,H,t,c){
+      const cx=W*0.86, cy=H*0.12, R=W*0.21;
+      g.save(); g.beginPath(); g.arc(cx,cy,R-4,0,Math.PI*2); g.clip();   // fireflies outside
+      for(let i=0;i<4;i++){const a=0.5+0.5*Math.sin(t*2+i*1.7); circle(g,cx+Math.sin(t*0.4+i*2)*R*0.6,cy+R*0.3+Math.cos(t*0.5+i)*R*0.4,2,`rgba(210,255,140,${0.8*a})`);}
+      g.restore();
+      const sw=0.25*Math.sin(t*3.2)+Math.sign(c.wind||0)*0.35;
+      g.save(); g.translate(W*0.22,0); g.strokeStyle='rgba(236,230,214,.35)'; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(0,0); g.lineTo(0,H*0.06); g.stroke();
+      g.fillStyle='rgba(160,210,240,.5)'; g.beginPath(); g.arc(0,H*0.075,16,Math.PI,0); g.lineTo(16,H*0.08); g.lineTo(-16,H*0.08); g.fill();
+      g.fillStyle='rgba(210,64,58,.6)'; g.beginPath(); g.arc(-5,H*0.07,3,0,Math.PI*2); g.fill();
+      g.translate(0,H*0.08); g.rotate(sw); g.beginPath(); g.moveTo(0,0); g.lineTo(0,28); g.stroke();
+      g.fillStyle='rgba(236,230,214,.55)'; g.fillRect(-7,28,14,40); g.restore();
+      g.strokeStyle='rgba(220,230,230,.12)'; g.lineWidth=3; g.beginPath();
+      for(let k=0;k<=14;k++){const y=H*0.9-k*8, x=W*0.14+Math.sin(k*0.7+t*2)*4+Math.sign(c.wind||0)*k*k*0.5; k?g.lineTo(x,y):g.moveTo(x,y);} g.stroke();
+    }
+  },
+  /* 4: inside a night train: city rushing past, swinging straps, blue seats */
+  train:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H+BGM,[[0,'#2f3542'],[0.5,'#262b36'],[1,'#181b23']]));
+      // hanging ads at the far edges
+      g.fillStyle='#e9e2cf'; g.save(); g.rotate(-0.04); g.fillRect(-BGM,H*0.3,W*0.12+BGM,H*0.07); g.restore();
+      g.fillStyle='#d2403a'; g.fillRect(-BGM,H*0.31,W*0.1+BGM,H*0.012);
+      g.fillStyle='#cfe0ef'; g.save(); g.translate(W,0); g.rotate(0.04); g.fillRect(-W*0.12,H*0.3,W*0.12+BGM,H*0.07); g.restore();
+      // window
+      g.fillStyle='#0a0f1a'; rrect(g,W*0.03,H*0.06,W*0.94,H*0.22,20); g.fill();
+      g.strokeStyle='#59606e'; g.lineWidth=7; g.stroke(); g.strokeStyle='rgba(255,255,255,.08)'; g.lineWidth=2; rrect(g,W*0.03+5,H*0.06+5,W*0.94-10,H*0.22-10,16); g.stroke();
+      // grab bar and seats
+      g.strokeStyle='#9aa1ad'; g.lineWidth=4; g.beginPath(); g.moveTo(-BGM,H*0.015); g.lineTo(W+BGM,H*0.015); g.stroke();
+      const sg=g.createLinearGradient(0,H*0.87,0,H*1.05); sg.addColorStop(0,'#3e5590'); sg.addColorStop(1,'#1f2c52');
+      g.fillStyle=sg; rrect(g,-BGM,H*0.875,W+2*BGM,H*0.2,22); g.fill();
+      g.fillStyle='rgba(255,255,255,.07)'; const rs=rng(2); for(let i=0;i<70;i++) circle(g,-BGM+rs()*(W+2*BGM),H*(0.89+rs()*0.08),1.5,'rgba(255,255,255,.08)');
+      finish(g,W,H,4);
+    },
+    a(g,W,H,t,c){
+      g.save(); rrect(g,W*0.03,H*0.06,W*0.94,H*0.22,20); g.clip();
+      const rb=rng(8); let x0=-mod(t*40,W*1.4);
+      for(let i=0;i<24;i++){const w=20+rb()*40, h=H*(0.04+rb()*0.12), x=mod(x0+i*W*0.07,W*1.6)-W*0.2; g.fillStyle='#141b2c'; g.fillRect(x,H*0.28-h,w,h);
+        for(let k=0;k<4;k++){if(rb()<0.6){g.fillStyle='rgba(255,214,150,.5)'; g.fillRect(x+3+rb()*(w-6),H*0.28-h+4+rb()*(h-8),3,3);}}}
+      const r=rng(3);
+      for(let i=0;i<12;i++){const sp=420+r()*300, y=H*(0.09+r()*0.17), x=W-mod(r()*W*2+t*sp,W*1.8), col=r()<0.5?'255,214,150':'200,225,255';
+        g.fillStyle=`rgba(${col},.6)`; g.fillRect(x,y,5,3); g.fillStyle=`rgba(${col},.12)`; g.fillRect(x,y,70,3);}
+      g.fillStyle='rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(W*0.2,H*0.06); g.lineTo(W*0.35,H*0.06); g.lineTo(W*0.2,H*0.28); g.lineTo(W*0.05,H*0.28); g.fill();
+      g.restore();
+      const j=c.shake?shakeVal(t)*0.025:0;
+      for(let i=0;i<4;i++){const x=W*(0.14+i*0.24), a=0.05*Math.sin(t*1.3+i)+j;
+        g.save(); g.translate(x,H*0.015); g.rotate(a); g.strokeStyle='rgba(230,230,235,.45)'; g.lineWidth=6; g.beginPath(); g.moveTo(0,0); g.lineTo(0,H*0.05); g.stroke();
+        g.strokeStyle='rgba(240,240,245,.6)'; g.lineWidth=4; g.beginPath(); g.arc(0,H*0.05+12,12,0,Math.PI*2); g.stroke(); g.restore();}
+    }
+  },
+  /* 5: a cold snowy morning: frosted window over a snowy village, kotatsu with mikan */
+  snow:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H+BGM,[[0,'#1d2a42'],[0.6,'#22314d'],[1,'#141c30']]));
+      const cx=W/2, cy=H*0.13, rx=W*0.44, ry=H*0.11;
+      g.save(); g.beginPath(); g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); g.clip();
+      fillAll(g,W,H,vgrad(g,cy-ry,cy+ry,[[0,'#7d93b5'],[1,'#c9d6e6']]));
+      ridge(g,W,H,41,0.2,H*0.04,W/5,'#e9eff7'); ridge(g,W,H,42,0.23,H*0.03,W/7,'#f6f9fc');
+      const rh=rng(6); for(let i=0;i<6;i++){const hx=cx-rx*0.8+i*rx*0.32+rh()*10, hy=cy+ry*0.35, hw=W*0.06;
+        g.fillStyle='#5c4a3c'; g.fillRect(hx,hy-hw*0.4,hw,hw*0.5); g.fillStyle='#fbfdff'; g.beginPath(); g.moveTo(hx-5,hy-hw*0.35); g.lineTo(hx+hw/2,hy-hw*0.8); g.lineTo(hx+hw+5,hy-hw*0.35); g.fill();
+        if(rh()<0.7){g.fillStyle='#ffcf7a'; g.fillRect(hx+hw*0.35,hy-hw*0.25,hw*0.25,hw*0.2);}}
+      glow(g,cx-rx,cy-ry,rx*0.7,'rgba(255,255,255,.7)'); glow(g,cx+rx,cy+ry,rx*0.6,'rgba(255,255,255,.55)');
+      g.restore();
+      g.strokeStyle='#4b3a2e'; g.lineWidth=8; g.beginPath(); g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); g.stroke();
+      // kotatsu with a bowl of mikan
+      g.fillStyle='#5b2f35'; g.beginPath(); g.ellipse(W/2,H*1.04,W*0.85,H*0.14,0,0,Math.PI*2); g.fill();
+      g.strokeStyle='rgba(255,210,190,.12)'; g.lineWidth=3; for(let i=0;i<5;i++){g.beginPath(); g.ellipse(W/2,H*1.04,W*0.8-i*30,H*0.12-i*8,0,Math.PI*1.1,Math.PI*1.9); g.stroke();}
+      g.fillStyle='#8a5a3a'; g.beginPath(); g.ellipse(W*0.2,H*0.925,W*0.11,H*0.02,0,0,Math.PI*2); g.fill();
+      for(const [x,y] of [[0.15,0.905],[0.22,0.9],[0.19,0.88],[0.25,0.912]]){const mg=g.createRadialGradient(W*x-3,H*y-3,1,W*x,H*y,12); mg.addColorStop(0,'#ffb347'); mg.addColorStop(1,'#d66a10'); g.fillStyle=mg; g.beginPath(); g.arc(W*x,H*y,12,0,Math.PI*2); g.fill(); circle(g,W*x,H*y-11,2,'#3d6b2e');}
+      finish(g,W,H,5);
+    },
+    a(g,W,H,t){
+      const cx=W/2, cy=H*0.13, rx=W*0.44, ry=H*0.11;
+      g.save(); g.beginPath(); g.ellipse(cx,cy,rx-4,ry-4,0,0,Math.PI*2); g.clip();
+      const r=rng(5); for(let i=0;i<40;i++){const sp=0.04+r()*0.05, x=cx-rx+2*rx*(r()+0.02*Math.sin(t*0.8+i)), y=cy-ry+mod(r()+t*sp,1)*2*ry; circle(g,x,y,1+r()*1.8,'rgba(255,255,255,.85)');}
+      g.restore();
+    }
+  },
+  /* 6: a ship at sunset: glittering sea, island, railing */
+  sea:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H*0.56,[[0,'#1b2d52'],[0.5,'#5b4c7a'],[0.85,'#e39064'],[1,'#f2b27a']]));
+      const rc=rng(14); g.fillStyle='rgba(255,170,140,.22)'; for(let i=0;i<6;i++){g.beginPath(); g.ellipse(rc()*W,H*(0.2+rc()*0.25),60+rc()*80,8+rc()*6,0,0,Math.PI*2); g.fill();}
+      glow(g,W*0.3,H*0.55,W*0.6,'rgba(255,200,140,.4)'); circle(g,W*0.3,H*0.55,W*0.07,'#ffe3b0');
+      g.fillStyle='#3b3554'; g.beginPath(); g.moveTo(W*0.62,H*0.56); g.quadraticCurveTo(W*0.72,H*0.52,W*0.8,H*0.545); g.quadraticCurveTo(W*0.86,H*0.54,W*0.92,H*0.56); g.fill();
+      g.fillStyle=vgrad(g,H*0.56,H+BGM,[[0,'#2a3f66'],[1,'#0b1a2e']]); g.fillRect(-BGM,H*0.56,W+2*BGM,H*0.5+BGM);
+      // railing
+      g.strokeStyle='#d8d2c4'; g.lineWidth=5; g.beginPath(); g.moveTo(-BGM,H*0.86); g.lineTo(W+BGM,H*0.86); g.stroke();
+      g.lineWidth=3; g.beginPath(); g.moveTo(-BGM,H*0.91); g.lineTo(W+BGM,H*0.91); g.stroke();
+      g.lineWidth=6; for(const x of [0.03,0.97]){g.beginPath(); g.moveTo(W*x,H*0.86); g.lineTo(W*x,H+BGM); g.stroke();}
+      g.fillStyle='#3a2b22'; g.fillRect(-BGM,H*0.95,W+2*BGM,H*0.1+BGM);
+      finish(g,W,H,6);
+    },
+    a(g,W,H,t){
+      for(let i=0;i<26;i++){const y=H*(0.57+i*0.011), w=W*0.06*(1+i*0.1)*(0.6+0.4*Math.sin(t*3+i*1.3)); g.fillStyle=`rgba(255,210,150,${0.35-i*0.012})`; g.fillRect(W*0.3-w/2+Math.sin(t*2+i)*4,y,w,2);}
+      g.strokeStyle='rgba(150,190,235,.13)'; g.lineWidth=2;
+      for(let j=0;j<4;j++){g.beginPath(); for(let x=-20;x<=W+20;x+=14){const y=H*(0.64+j*0.055)+Math.sin(x*0.02+t*1.5+j*1.7)*(3+j*1.5); x>-20?g.lineTo(x,y):g.moveTo(x,y);} g.stroke();}
+      g.strokeStyle='rgba(30,30,50,.75)'; g.lineWidth=2;
+      for(let i=0;i<2;i++){const x=mod(t*22+i*W*0.6,W+80)-40, y=H*(0.3+i*0.08)+Math.sin(t*2+i)*6, f=Math.sin(t*6+i)*4;
+        g.beginPath(); g.moveTo(x-10,y-3+f); g.quadraticCurveTo(x-4,y-6,x,y); g.quadraticCurveTo(x+4,y-6,x+10,y-3+f); g.stroke();}
+    }
+  },
+  /* 7: sewing late at night under one bare bulb */
+  night:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H+BGM,[[0,'#0e1018'],[1,'#13151d']]));
+      // moonlit window at the left edge
+      g.fillStyle='#16233d'; rrect(g,-BGM,H*0.12,W*0.12+BGM,H*0.3,10); g.fill(); glow(g,W*0.02,H*0.2,W*0.2,'rgba(190,210,255,.18)');
+      // kimono on a stand at the right edge
+      g.fillStyle='#2a1f2e'; g.beginPath(); g.moveTo(W*0.86,H*0.2); g.lineTo(W+BGM,H*0.2); g.lineTo(W+BGM,H*0.7); g.lineTo(W*0.9,H*0.7); g.quadraticCurveTo(W*0.84,H*0.45,W*0.86,H*0.2); g.fill();
+      g.strokeStyle='rgba(210,64,58,.35)'; g.lineWidth=3; g.beginPath(); g.moveTo(W*0.88,H*0.42); g.lineTo(W+BGM,H*0.42); g.stroke();
+      // fabric and work on the table
+      g.fillStyle='#1d1a1f'; rrect(g,-BGM,H*0.88,W+2*BGM,H*0.2,10); g.fill();
+      g.fillStyle='#2b3b5c'; g.beginPath(); g.moveTo(W*0.05,H*0.9); g.quadraticCurveTo(W*0.3,H*0.87,W*0.45,H*0.93); g.lineTo(W*0.4,H+BGM); g.lineTo(W*0.02,H+BGM); g.fill();
+      g.strokeStyle='rgba(236,230,214,.35)'; g.setLineDash([5,5]); g.lineWidth=1.5; g.beginPath(); g.moveTo(W*0.08,H*0.93); g.quadraticCurveTo(W*0.25,H*0.9,W*0.38,H*0.95); g.stroke(); g.setLineDash([]);
+      finish(g,W,H,7);
+    },
+    a(g,W,H,t){
+      const light=1-Math.max(darkness(t),flicker(t));
+      glow(g,W/2,H*0.07,Math.max(W,H)*0.85,`rgba(255,205,130,${0.22*light})`);
+      g.strokeStyle='#2a2a2a'; g.lineWidth=2; g.beginPath(); g.moveTo(W/2,-BGM); g.lineTo(W/2,H*0.045); g.stroke();
+      g.fillStyle='#3a3226'; g.beginPath(); g.moveTo(W*0.42,H*0.045); g.lineTo(W*0.58,H*0.045); g.lineTo(W*0.65,H*0.085); g.lineTo(W*0.35,H*0.085); g.fill();
+      circle(g,W/2,H*0.09,10,`rgba(255,230,170,${0.2+0.8*light})`);
+      for(let i=0;i<2;i++){const a=t*(3+i)+i*2; circle(g,W/2+Math.cos(a)*(30+i*12),H*0.11+Math.sin(a*1.3)*14,2.2,`rgba(230,220,200,${0.6*light})`);}
+    }
+  },
+  /* 8: a sunny room with a cat: round window, plant, cushion, ball of yarn */
+  cat:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H+BGM,[[0,'#2e2434'],[0.6,'#3a2c3d'],[1,'#211a26']]));
+      const cx=W*0.08, cy=H*0.13, R=W*0.22;
+      g.save(); g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.clip();
+      fillAll(g,W,H,vgrad(g,cy-R,cy+R,[[0,'#6a4a7a'],[0.7,'#e0906a'],[1,'#f2b27a']]));
+      g.fillStyle='#4a3350'; let x=cx-R; const rb=rng(19); while(x<cx+R){const w=10+rb()*16, h=R*(0.15+rb()*0.35); g.fillRect(x,cy+R-h,w,h); x+=w+2;}
+      g.restore();
+      g.strokeStyle='#6b4e36'; g.lineWidth=8; g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.stroke();
+      // light beam from the window
+      g.fillStyle='rgba(255,200,150,.06)'; g.beginPath(); g.moveTo(cx+R*0.6,cy-R*0.4); g.lineTo(cx+R,cy+R*0.5); g.lineTo(W*0.75,H*0.95); g.lineTo(W*0.25,H*0.95); g.fill();
+      // plant at the right edge
+      g.fillStyle='#1f3a2c'; const rp=rng(23); for(let i=0;i<7;i++){g.save(); g.translate(W*0.95,H*0.78); g.rotate(-1.9+i*0.35+rp()*0.2); g.beginPath(); g.ellipse(0,-H*0.09,W*0.05,H*0.08,0,0,Math.PI*2); g.fill(); g.restore();}
+      g.fillStyle='#8a5a3a'; rrect(g,W*0.88,H*0.78,W*0.14,H*0.08,6); g.fill();
+      // cushion
+      g.fillStyle='#7a3b52'; g.beginPath(); g.ellipse(W*0.72,H*0.95,W*0.2,H*0.04,0,0,Math.PI*2); g.fill();
+      // ball of yarn and its trailing strand
+      const yx=W*0.16,yy=H*0.9,yr=W*0.09; const yg=g.createRadialGradient(yx-yr*0.3,yy-yr*0.3,2,yx,yy,yr); yg.addColorStop(0,'#e08aa8'); yg.addColorStop(1,'#9c4a6a');
+      g.fillStyle=yg; g.beginPath(); g.arc(yx,yy,yr,0,Math.PI*2); g.fill();
+      g.strokeStyle='rgba(255,255,255,.16)'; g.lineWidth=2; for(let i=0;i<6;i++){g.beginPath(); g.ellipse(yx,yy,yr*0.95,yr*(0.2+i*0.14),0.6+i*0.3,0,Math.PI*2); g.stroke();}
+      g.strokeStyle='#b8607e'; g.lineWidth=3; g.beginPath(); g.moveTo(yx+yr*0.8,yy+yr*0.5); g.bezierCurveTo(W*0.35,H*1.0,W*0.42,H*0.9,W*0.58,H*0.96); g.stroke();
+      finish(g,W,H,8);
+    },
+    a(g,W,H,t){const r=rng(13); for(let i=0;i<16;i++){const x=W*(0.25+r()*0.5)+Math.sin(t*0.3+i)*10, y=mod(r()*H*0.8-t*(4+r()*6),H*0.8)+H*0.15; circle(g,x,y,1.2,`rgba(255,225,190,${0.25+0.2*Math.sin(t+i)})`);}}
+  },
+  /* 9: a space station window: Earth below, stars, a slowly passing satellite */
+  space:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H+BGM,[[0,'#02040b'],[1,'#0b1430']]));
+      glow(g,W*0.2,H*0.3,W*0.7,'rgba(120,80,200,.12)'); glow(g,W*0.85,H*0.15,W*0.5,'rgba(60,140,200,.1)');
+      const r=rng(9); for(let i=0;i<220;i++){const s=r(); g.fillStyle=`rgba(255,255,255,${0.15+r()*0.6})`; g.fillRect(-BGM+r()*(W+2*BGM),-BGM+r()*(H+2*BGM),s<0.9?1.2:2.2,s<0.9?1.2:2.2);}
+      const cx=W*0.6, cy=H*1.5, R=H*0.72;
+      glow(g,cx,cy,R*1.14,'rgba(110,170,255,.4)');
+      const e=g.createRadialGradient(cx-R*0.3,cy-R*0.6,R*0.1,cx,cy,R); e.addColorStop(0,'#4a8fd6'); e.addColorStop(0.7,'#1d4f8a'); e.addColorStop(1,'#0d2a52');
+      g.fillStyle=e; g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.fill();
+      g.save(); g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.clip();
+      g.fillStyle='rgba(90,140,80,.55)'; g.beginPath(); g.ellipse(cx-R*0.25,cy-R*0.88,R*0.3,R*0.07,0.15,0,Math.PI*2); g.fill(); g.beginPath(); g.ellipse(cx+R*0.35,cy-R*0.82,R*0.18,R*0.06,-0.2,0,Math.PI*2); g.fill();
+      g.fillStyle='rgba(255,255,255,.35)'; const rc=rng(3); for(let i=0;i<10;i++){g.beginPath(); g.ellipse(cx+(rc()-0.5)*R*1.4,cy-R*(0.8+rc()*0.18),R*(0.08+rc()*0.12),R*0.015,rc()-0.5,0,Math.PI*2); g.fill();}
+      g.restore();
+      // station truss at the left edge (diagonal members only)
+      g.strokeStyle='#8c93a3'; g.lineWidth=3; g.beginPath();
+      for(let i=0;i<6;i++){const y=H*(0.35+i*0.08); g.moveTo(-BGM,y); g.lineTo(W*0.06,y+H*0.04); g.moveTo(W*0.06,y+H*0.04); g.lineTo(-BGM,y+H*0.08);} g.stroke();
+      g.fillStyle='#24345c'; g.save(); g.translate(W*0.03,H*0.32); g.rotate(-0.4); g.fillRect(-W*0.1,-H*0.05,W*0.16,H*0.1); g.strokeStyle='rgba(150,180,255,.3)'; g.lineWidth=1; g.strokeRect(-W*0.1,-H*0.05,W*0.16,H*0.1); g.restore();
+      finish(g,W,H,9);
+    },
+    a(g,W,H,t){const r=rng(21); for(let i=0;i<16;i++){const x=r()*W, y=r()*H*0.7, a=0.5+0.5*Math.sin(t*(1+r()*2)+i); circle(g,x,y,1.5,`rgba(255,255,255,${0.75*a})`);}
+      const sx=mod(t*12,W+100)-50, sy=H*0.55-sx*0.08; circle(g,sx,sy,2,'rgba(255,255,255,.8)'); g.fillStyle='rgba(120,160,255,.6)'; g.fillRect(sx-9,sy-1,6,2); g.fillRect(sx+3,sy-1,6,2);}
+  },
+  /* 10: dawn over far mountains */
+  far:{
+    s(g,W,H){
+      fillAll(g,W,H,vgrad(g,-BGM,H*0.7,[[0,'#151a3a'],[0.45,'#4a3c69'],[0.8,'#d0886a'],[1,'#f0b884']]));
+      const rs=rng(2); for(let i=0;i<25;i++) circle(g,rs()*W,rs()*H*0.25,rs()*1.2,`rgba(255,255,255,${0.2+rs()*0.4})`);
+      glow(g,W*0.5,H*0.64,W*0.9,'rgba(255,200,150,.4)'); circle(g,W*0.5,H*0.66,W*0.08,'rgba(255,236,200,.95)');
+      g.fillStyle='rgba(255,220,180,.08)'; for(let i=0;i<9;i++){g.save(); g.translate(W*0.5,H*0.66); g.rotate(-Math.PI/2+(i-4)*0.22); g.beginPath(); g.moveTo(-6,0); g.lineTo(6,0); g.lineTo(0,-H); g.fill(); g.restore();}
+      ridge(g,W,H,31,0.66,H*0.08,W/5,'#4d4270');
+      // snow caps on the far range
+      ridge(g,W,H,32,0.72,H*0.09,W/4,'#3a3358');
+      g.fillStyle='rgba(240,235,250,.07)'; g.fillRect(-BGM,H*0.7,W+2*BGM,H*0.04);
+      ridge(g,W,H,33,0.8,H*0.08,W/3.5,'#29254a');
+      // a tiny torii on a far peak
+      g.strokeStyle='#c7473f'; g.lineWidth=2; const tx=W*0.78, ty=H*0.655; g.beginPath(); g.moveTo(tx-7,ty-9); g.lineTo(tx+7,ty-9); g.moveTo(tx-5,ty-6); g.lineTo(tx+5,ty-6); g.moveTo(tx-4,ty-9); g.lineTo(tx-4,ty); g.moveTo(tx+4,ty-9); g.lineTo(tx+4,ty); g.stroke();
+      ridge(g,W,H,34,0.9,H*0.07,W/3,'#1a1832');
+      finish(g,W,H,10);
+    },
+    a(g,W,H,t){g.fillStyle='rgba(240,220,235,.07)'; for(let i=0;i<4;i++){const x=mod(i*W*0.4+t*(5+i),W+340)-170; g.beginPath(); g.ellipse(x,H*(0.7+i*0.06),170,16,0,0,Math.PI*2); g.fill();}
+      g.strokeStyle='rgba(25,20,45,.7)'; g.lineWidth=1.5; for(let i=0;i<5;i++){const x=mod(t*14+i*18,W+200)-100, y=H*(0.4+(i%3)*0.015)+Math.sin(t*1.5+i)*3, f=Math.sin(t*7+i)*2.5;
+        g.beginPath(); g.moveTo(x-6,y-2+f); g.quadraticCurveTo(x-2,y-4,x,y); g.quadraticCurveTo(x+2,y-4,x+6,y-2+f); g.stroke();}}
+  },
+};
+function bgOffset(c){
+  const t=G.tw; let x=0,y=0;
+  if(c.sway) x+=c.sway.S*Math.sin(2*Math.PI*t/c.sway.P)*(c.ch.id==='park'?0.6:0.25);
+  if(c.bob) y+=c.bob*Math.sin(t*1.4)*1.6;
+  if(c.shake) x+=shakeVal(t)*0.8;
+  if(c.float) y+=c.float.Sy*0.15*Math.sin(2*Math.PI*t/c.float.Py+1);
+  return {x:clamp(x,-BGM+4,BGM-4),y:clamp(y,-BGM+4,BGM-4)};
+}
+function drawBackground(c){
+  const id=c.ch.id, key=id+'|'+W+'|'+H+'|'+DPR;
+  if(key!==bgKey){
+    bgCv=document.createElement('canvas'); bgCv.width=Math.ceil((W+2*BGM)*DPR); bgCv.height=Math.ceil((H+2*BGM)*DPR);
+    const g=bgCv.getContext('2d'); g.setTransform(DPR,0,0,DPR,BGM*DPR,BGM*DPR); BG[id].s(g,W,H); bgKey=key;
+  }
+  const o=bgOffset(c);
+  ctx.drawImage(bgCv,-BGM+o.x,-BGM+o.y,W+2*BGM,H+2*BGM);
+  if(BG[id].a){ctx.save(); ctx.translate(o.x,o.y); BG[id].a(ctx,W,H,G.tw,c); ctx.restore();}
+}
+/* the hand that holds the thread; in the snow chapter it is cold and visibly shivering */
+function drawHand(cam,c){
+  if(!['aim','fly','fail','whiff','retract'].includes(G.st)) return;
+  const a=Math.pow(1-G.camK,2); if(a<0.02) return;
+  const cold=c.ch.id==='snow', env=c.tremble?tremEnv(G.tw):0;
+  let x=(G.tipX-cam.cx)*cam.s+W/2, y=(G.tipY-cam.cy)*cam.s+H/2+78;
+  if(c.tremble){x+=c.tremble*env*2.2*Math.sin(G.tw*43)+c.tremble*env*1.2*Math.sin(G.tw*29+1); y+=c.tremble*env*1.2*Math.sin(G.tw*37);}
+  if(!cold) return;
+  ctx.save(); ctx.globalAlpha=a; ctx.translate(x,y-70);
+  if(cold){
+    if(env>0.35){ // shiver marks
+      ctx.globalAlpha=a*clamp((env-0.35)*2,0,1); ctx.strokeStyle='#cfe3ff'; ctx.lineWidth=2.5; ctx.lineCap='round';
+      for(let i=0;i<2;i++){
+        ctx.beginPath(); ctx.arc(-14-i*9,6,10+i*6,Math.PI-0.7,Math.PI+0.7); ctx.stroke();   // ((  left
+        ctx.beginPath(); ctx.arc(14+i*9,6,10+i*6,-0.7,0.7); ctx.stroke();                   // ))  right
+      }
+    }
+  }
+  ctx.restore();
+}
+/* the cat: ears peek in from the right as a warning, then a paw swipes across */
+function drawCat(c,ty){
+  const warn=catWarn(G.tw), p=catPunch(G.tw), fur='#e09a52';
+  const y=clamp(ty,H*0.3,H*0.85);
+  const peek=Math.max(warn,p>0?1:0);
+  if(peek>0.01){
+    const hx=W+46-56*peek, hy=H*0.6;
+    ctx.fillStyle=fur;
+    ctx.beginPath(); ctx.moveTo(hx-30,hy-30); ctx.lineTo(hx-34,hy-66); ctx.lineTo(hx-4,hy-40); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx+6,hy-40); ctx.lineTo(hx+20,hy-70); ctx.lineTo(hx+34,hy-34); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx,hy,46,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#b06a2e'; ctx.lineWidth=4; for(let i=0;i<3;i++){ctx.beginPath(); ctx.moveTo(hx-12+i*12,hy-44); ctx.lineTo(hx-10+i*12,hy-30); ctx.stroke();}
+    ctx.fillStyle='#f4d35e'; ctx.beginPath(); ctx.ellipse(hx-22,hy-4,9,11,0,0,Math.PI*2); ctx.ellipse(hx+4,hy-4,9,11,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#1a1410'; ctx.beginPath(); ctx.ellipse(hx-22,hy-4,2.5,9,0,0,Math.PI*2); ctx.ellipse(hx+4,hy-4,2.5,9,0,0,Math.PI*2); ctx.fill();
+  }
+  if(p>0){
+    const ext=p*W*0.8, x=W+30-ext;
+    ctx.strokeStyle=fur; ctx.lineCap='round'; ctx.lineWidth=38; ctx.beginPath(); ctx.moveTo(W+40,y+20); ctx.lineTo(x,y); ctx.stroke();
+    ctx.fillStyle='#f0b070'; ctx.beginPath(); ctx.arc(x,y,26,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#f2a7b5'; ctx.beginPath(); ctx.ellipse(x+2,y+6,10,8,0,0,Math.PI*2); ctx.fill();
+    for(let i=0;i<4;i++){const a=-2.3+i*0.5; ctx.beginPath(); ctx.arc(x+Math.cos(a)*17,y+Math.sin(a)*17,4.5,0,Math.PI*2); ctx.fill();}
+  }
+}
+/* debug overlay: the eye's hit zone and where the thread would land if you tapped now */
+function drawDebug(cam,c){
+  if(!DBG.on||!DBG.hit||G.mode!=='play') return;
+  const nd=curNeedle(), tol=tolerance(), Tf=flyTime(c.D), np=cam.np;
+  ctx.save(); ctx.translate(W/2,H/2); ctx.scale(cam.s,cam.s); ctx.translate(-cam.cx,-cam.cy);
+  ctx.fillStyle='rgba(95,220,140,.35)'; ctx.fillRect(np.x-tol,np.y-nd.h,2*tol,nd.h*2);
+  if(G.st==='aim'){
+    const ta=G.tw+Tf, fut=needlePos(ta), land=G.aimX+c.wind*Tf+trem(ta), ok=Math.abs(land-fut.x)<=tol;
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.setLineDash([4/cam.s,4/cam.s]); ctx.lineWidth=1.2/cam.s; ctx.strokeRect(fut.x-nd.E/2,fut.y-nd.h*0.21,nd.E,nd.h*0.42); ctx.setLineDash([]);
+    ctx.strokeStyle=ok?'#5fdc8c':'#ff6b6b'; ctx.lineWidth=3/cam.s; ctx.beginPath(); ctx.moveTo(land,fut.y-nd.h*1.5); ctx.lineTo(land,fut.y+nd.h*1.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* the wire threader: aluminium handle above the needle, a wire diamond through the eye.
+   The diamond's widest point is exactly the hit width while it is in use. */
+function drawThreaderBack(np,nd,s){
+  const hy=np.y-nd.h/2-15;
+  ctx.strokeStyle='#cfd5de'; ctx.lineWidth=Math.max(1.1,1.2/s); ctx.beginPath(); ctx.moveTo(np.x,hy+6); ctx.lineTo(np.x,np.y); ctx.stroke();
+  const g=ctx.createRadialGradient(np.x-4,hy-4,1,np.x,hy,13); g.addColorStop(0,'#f4f6fa'); g.addColorStop(1,'#8d96a5');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(np.x,hy,12,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(60,70,85,.5)'; ctx.lineWidth=Math.max(0.8,0.8/s); ctx.beginPath(); ctx.arc(np.x,hy,8,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(np.x-1,hy-1.5,3,0,Math.PI*2); ctx.stroke();
+}
+function drawThreaderLoop(np,nd,s,half){
+  if(half<=0.3) return;
+  const L=half*2.6;
+  ctx.strokeStyle='#e3e8ef'; ctx.lineWidth=Math.max(1.1,1.4/s); ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(np.x,np.y); ctx.lineTo(np.x-half,np.y+L*0.5); ctx.lineTo(np.x,np.y+L); ctx.lineTo(np.x+half,np.y+L*0.5); ctx.closePath(); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=Math.max(0.5,0.5/s); ctx.stroke();
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000)*(DBG.on&&DBG.slow?0.5:1); last=now;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- input ---------- */
+function tapGame(){
+  audio();
+  if(G.mode!=='play') return;
+  if(G.st==='aim') launch();
+  else if((G.st==='fail'||G.st==='whiff')&&G.rt>0.3&&!(END&&END.hearts<=0)) retract();   // tap to retry right away (not after the last heart)
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault(); tapGame();});
+document.addEventListener('keydown',e=>{   // PC: the space bar works like a tap
+  if(e.code!=='Space'||e.repeat||G.mode!=='play'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if(document.querySelector('.screen:not([hidden])')) return;
+  e.preventDefault(); if(document.activeElement) document.activeElement.blur(); tapGame();
+});
+$('hudBack').onclick=()=>{if(END&&END.daily){dailyLeave(); return;} if(END&&END.party){partyQuit(); return;} if(END){if(!END.over){END.hearts=0; endlessOver();} return;} G.mode='menu'; G.demo=true; G.cfg=stageCfg(3); G.st='aim'; G.confetti=[]; openStages();};
+for(const k of ['itotoshi','hasami']){
+  const cap=k[0].toUpperCase()+k.slice(1);
+  $('t'+cap).onclick=()=>{
+    if(G.armed[k]){toast(tr('使用中'),tr('このステージをクリアするまで効果が続きます'),1.4); return;}
+    if((S.tools[k]||0)<=0){toast(tr('持っていません'),tr('お裁縫箱で買えます'),1.4); return;}
+    S.tools[k]--; save();
+    G.armed[k]=true;
+    const E=curNeedle().E, T=curThread().T, t0=tolOf(E,T,{...G.armed,[k]:false}), t1=tolOf(E,T,G.armed);
+    const eff= (t1<0?tr('でも、まだ穴より太くて入らない'): t0<0?tr('これで穴に入るようになった！'):tr('当たりの幅が {0}倍 に。',(t1/t0).toFixed(1)))+tr('クリアするまで続きます');
+    if(k==='hasami'){
+      SFX.snip(); floatText(tr('チョキン！'),W*0.5,H*0.7,'#ece6d6',26);
+      G.snips.push({x:G.tipX+4,y:G.tipY+2,vx:30,vy:-60,r:0.4,t:0});
+      toast(tr('チョキン！'),tr('糸の先を斜めに切って細くした。{0}',eff),2.4);
+    }else{SFX.tap(); toast(tr('糸通しをセット'),tr('針の下のひし形の輪に糸が入ればOK。{0}',eff),2.4);}
+    updateHud();
+  };
+}
+$('inStart').onclick=()=>{SFX.tap(); $('intro').hidden=true;};
+$('hudHelp').onclick=()=>{SFX.tap(); END&&END.daily?toast(tr('今日の5本'),tr('1本につき挑戦は1回だけ。真ん中に近いほど高得点（1本100点）'),2.6):END&&END.party?toast(tr('みんなでモード'),tr('1回目で通すと3点、2回目なら2点、3回目なら1点'),2.4):END?endlessIntro():showIntro();};
+$('tAd').onclick=()=>playAd(()=>updateHud());
+
+let adReady=false;
+async function initAds(){
+  if(!NATIVE) return;
+  const A=window.Capacitor.Plugins.AdMob; if(!A) return;
+  try{
+    await A.initialize({});
+    const info=await A.requestConsentInfo();
+    if(info&&info.status==='REQUIRED'&&info.isConsentFormAvailable) await A.showConsentForm();
+    adReady=true;
+    A.addListener('bannerAdSizeChanged',sz=>setBannerH(sz&&sz.height||0));
+    A.addListener('bannerAdFailedToLoad',()=>setBannerH(0));
+    banner(BANNER_AT.some(id=>!$(id).hidden));
+  }catch(e){console.warn('admob init',e)}
+}
+// banner: shown on menu screens only (never while aiming, so a tap meant for the game can't hit it)
+let bannerState='off', bannerWant=false;
+async function banner(on){
+  bannerWant=on; if(!NATIVE||!adReady||!AD_BANNER_ID) return;
+  const A=window.Capacitor.Plugins.AdMob;
+  try{
+    if(on&&bannerState==='off'){bannerState='on';
+      await A.showBanner({adId:AD_BANNER_ID,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0});}
+    else if(on&&bannerState==='hidden'){bannerState='on'; await A.resumeBanner(); setBannerH(bannerH);}
+    else if(!on&&bannerState==='on'){bannerState='hidden'; setBannerH(0,true); await A.hideBanner();}
+  }catch(e){console.warn('banner',e)}
+}
+let bannerH=0;
+function setBannerH(h,keep){ if(!keep) bannerH=h; document.documentElement.style.setProperty('--banner',(bannerState==='on'?h:0)+'px'); resize(); }
+// interstitial: one after every INTER_EVERY clears, shown when the player leaves the result screen
+function afterInter(go){
+  if(!G.interDue){go(); return;}
+  G.interDue=false; save();
+  if(!NATIVE||!adReady||!AD_INTER_ID){go(); return;}
+  const A=window.Capacitor.Plugins.AdMob; const hs=[]; let fin=false;
+  const done=()=>{if(fin) return; fin=true; hs.forEach(h=>h&&h.remove&&h.remove()); if(AC&&S.sound) AC.resume(); go();};
+  (async()=>{try{
+    audio(); if(AC) AC.suspend();
+    hs.push(await A.addListener('interstitialAdDismissed',done));
+    hs.push(await A.addListener('interstitialAdFailedToShow',done));
+    await A.prepareInterstitial({adId:AD_INTER_ID});
+    await A.showInterstitial();
+  }catch(e){done();}})();
+}
+function nativeRewarded(){
+  // resolves true only when the viewer earned the reward
+  return new Promise(async res=>{
+    const A=window.Capacitor.Plugins.AdMob; let earned=false; const hs=[];
+    const done=v=>{hs.forEach(h=>h&&h.remove&&h.remove()); res(v);};
+    try{
+      hs.push(await A.addListener('onRewardedVideoAdReward',()=>{earned=true;}));
+      hs.push(await A.addListener('onRewardedVideoAdDismissed',()=>done(earned)));
+      hs.push(await A.addListener('onRewardedVideoAdFailedToShow',()=>done(false)));
+      await A.prepareRewardVideoAd({adId:AD_REWARDED_ID});
+      await A.showRewardVideoAd();
+    }catch(e){done(earned);}
+  });
+}
+function playAd(done,amount=adCoins()){
+  if(NATIVE){
+    audio(); if(AC) AC.suspend();
+    nativeRewarded().then(ok=>{
+      if(AC&&S.sound) AC.resume();
+      if(ok){if(amount>0){S.coins+=amount; save(); refreshCoins(); SFX.coin(); toast(tr('+{0}コイン',amount),tr('広告を見てくれてありがとう'),1.4);} done&&done();}
+      else toast(tr('広告を読み込めませんでした'),tr('時間をおいてもう一度お試しください'),1.8);
+    });
+    return;
+  }
+  audio(); const prev=[...document.querySelectorAll('.screen')].find(s=>!s.hidden);
+  $('ad').hidden=false; let n=5; $('adCnt').textContent=n;
+  const iv=setInterval(()=>{n--; $('adCnt').textContent=n; if(n<=0){clearInterval(iv); $('ad').hidden=true;
+    if(amount>0){S.coins+=amount; save(); refreshCoins(); SFX.coin(); toast(tr('+{0}コイン',amount),tr('広告を見てくれてありがとう'),1.4);} done&&done(); if(prev&&prev.id!=='ad') prev.hidden=false;}},1000);
+}
+
+$('resDouble').onclick=()=>{const r=G.res; if(!r||r.doubled) return; r.doubled=true;
+  playAd(()=>{$('resDouble').hidden=true; $('resLines').insertAdjacentHTML('beforeend',tr('<div class="tot"><span>広告で2倍！</span><span class="coin">+{0}</span></div>',r.tot));},r.tot);};
+
+/* ---------- endless mode ---------- */
+// one trick is added every 5 threads (in chapter order); from 40 on, 2-3 tricks are mixed at random
+const END_TIERS=[
+  {at:0, ch:'chabudai'},
+  {at:5, ch:'park',  msg:tr('針がゆれはじめた！')},
+  {at:10,ch:'fan',   msg:tr('風が出てきた！')},
+  {at:15,ch:'train', msg:tr('電車がガタンと揺れる！')},
+  {at:20,ch:'snow',  msg:tr('手がかじかんできた…')},
+  {at:25,ch:'night', msg:tr('電灯がちらつきはじめた')},
+  {at:30,ch:'cat',   msg:tr('ねこがやってきた！')},
+  {at:35,ch:'space', msg:tr('無重力になった！')},
+  {at:40,ch:'far',   msg:tr('ここからは全部まぜこぜ！')},
+];
+const END_KS=[0,1,2,4,5,6,8];            // variants without the two-needle twist
+const END_MIX=['sway','wind','shake','tremble','dark','float'];
+const END_UNLOCK=5, END_HEARTS=3, END_GEMS=3;
+const endTier=s=>{let t=0; END_TIERS.forEach((x,i)=>{if(s>=x.at) t=i;}); return t;};
+function endlessCfg(s){
+  const ti=endTier(s), t=END_TIERS[ti], r=rng(END.seed+s*7919);
+  const i=CHAPTERS.findIndex(c=>c.id===t.ch);
+  const m=Math.min(95,1+s*1.1);                            // speed and distance keep climbing
+  const k=ti<8? END_KS[Math.min(4,Math.floor((s-t.at)/2)+Math.floor(r()*2))] : END_KS[Math.floor(r()*END_KS.length)];
+  let mix=null;
+  if(ti>=8){const pool=END_MIX.slice(), n=s<60?2:3; mix=[]; while(mix.length<n) mix.push(pool.splice(Math.floor(r()*pool.length),1)[0]);}
+  return stageCfg(s+1,{i,k,m,mix});
+}
+function endlessReset(){resetNeedle(endlessCfg(END.score));}
+function resetNeedle(cfg){
+  G.cfg=cfg; G.n=G.cfg.n; G.tw=0; G.phase=Math.random()*4*G.cfg.A; G.st='aim'; G.camK=0;
+  G.streak=0; G.passedA=false; G.confetti=[]; G.floats=[]; G.lastJolt=-1; G.resultShown=false; G.armed={itotoshi:false,hasami:false}; G.use={};
+  G.tipY=0; G.baseX=0; makeStreaks();
+}
+function startEndless(){
+  END={score:0,hearts:END_HEARTS,gem:0,seed:(Math.random()*1e9)>>>0,revived:false,over:false};
+  G.mode='play'; G.demo=false; endlessReset(); show(null); updateHud();
+  if(!S.seenEndless){endlessIntro(); S.seenEndless=1; save();}
+  else toast(tr('エンドレス'),tr('ハートは{0}つ。何本通せるかな？',END_HEARTS),1.8);
+  $('hint').hidden=false;
+}
+function endlessIntro(){
+  $('inCh').textContent=tr('エンドレス'); $('inName').textContent=tr('どこまで通せる？');
+  $('inWhat').textContent=tr('1本通すたびに、次の針が出てきます。5本ごとに新しい仕掛けが加わり、40本からは仕掛けがまざります。');
+  $('inHow').textContent=tr('ハートは{0}つ。失敗すると1つ減り、なくなったら終わり。針と糸は全員同じで、道具は使えません。',END_HEARTS)+tr('「ど真ん中」を{0}回通すと、ハートが1つ回復します。',END_GEMS);
+  $('intro').hidden=false;
+}
+function endlessHud(){
+  if(END.daily) return dailyHud();
+  if(END.party) return partyHud();
+  $('hudStage').textContent=tr('エンドレス　{0}本',END.score)+'　'+'♥'.repeat(Math.max(0,END.hearts))+'♡'.repeat(Math.max(0,END_HEARTS-END.hearts))+'　'+'◆'.repeat(END.gem||0)+'◇'.repeat(END_GEMS-(END.gem||0));
+  $('hudTries').textContent=tr('ベスト {0}本',S.endBest);
+  $('hudGear').textContent=tr('メリケン針 × 手縫い糸（道具なし・全員同じ）');
+}
+function endlessPass(){
+  if(END.over) return;
+  if(END.daily) return dailyPass();
+  if(END.party) return partyPass();
+  END.score++; SFX.coin(); vibrate(30); G.flash=1;
+  floatText(tr('{0}本！',END.score),W*0.5,H*0.36,'#e5b54c',34);
+  if(isCenter(G.res)){
+    END.gem=Math.min(END_GEMS,(END.gem||0)+1); SFX.center(); vibrate([20,30,20]);
+    floatText(tr('ど真ん中！'),W*0.5,H*0.27,'#fff3c4',30);
+    if(END.gem>=END_GEMS&&END.hearts<END_HEARTS){END.gem=0; END.hearts++; setTimeout(()=>toast(tr('ハートが1つ回復！'),tr('ど真ん中を{0}回通した',END_GEMS),1.3),350);}
+  }
+  const best=S.endBest;
+  if(best>0&&END.score===best+1) setTimeout(()=>toast(tr('自己ベスト更新！'),tr('ここから先は、はじめての世界'),1.4),60);
+  else if(best>=5&&END.score===best-2) floatText(tr('自己ベストまであと3本'),W*0.5,H*0.2,'#ece6d6',20);
+  updateHud();
+}
+function endlessNext(){
+  if(END.over) return;
+  if(END.daily) return dailyNext();
+  if(END.party) return partyNext();
+  const before=endTier(END.score-1), now=endTier(END.score);
+  endlessReset(); updateHud();
+  if(now>before) toast(END_TIERS[now].msg,tr('{0}本目から',END_TIERS[now].at+1),2.0);
+}
+function endlessMiss(){
+  if(END.over) return;
+  if(END.daily) return dailyMiss();
+  if(END.party) return partyMiss();
+  END.hearts--; vibrate([40,30,40]);
+  if(END.gem>=END_GEMS){END.gem=0; END.hearts++; floatText(tr('ためた◆でハートを守った！'),W*0.5,H*0.24,'#fff3c4',24);}   // a full gauge absorbs the miss
+  updateHud();
+  if(END.hearts>0) floatText(tr('のこり ♥×{0}',END.hearts),W*0.5,H*0.3,'#d24b4b',26);
+}
+const today=()=>{const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+function endlessOver(){
+  if(END.daily) return dailyNext();
+  if(END.party) return partyNext();
+  END.over=true; const sc=END.score;
+  const coins=sc; S.coins+=coins;
+  const isBest=sc>S.endBest; if(isBest) S.endBest=sc;
+  const entry={s:sc,d:today()};
+  if(sc>0){S.endTop.push(entry); S.endTop.sort((a,b)=>b.s-a.s); S.endTop=S.endTop.slice(0,10);}
+  S.clears=(S.clears||0)+1; if(S.clears%INTER_EVERY===0) G.interDue=true;
+  save(); refreshCoins(); if(sc>0) pgSubmit(sc);
+  $('eoScore').textContent=tr('{0}本',sc);
+  $('eoBest').innerHTML=isBest&&sc>0?tr('<b style="color:var(--kin)">自己ベスト更新！</b>'):tr('自己ベスト {0}本',S.endBest);
+  const mine=S.endTop.indexOf(entry);
+  $('eoLines').innerHTML=(coins>0?tr('<div><span>通した本数のコイン</span><span class="coin">{0}</span></div>',coins):'')+
+    (S.endTop.length?`<div><span>${tr('自分の記録トップ10')}</span></div><ol class="top10">`+S.endTop.map((e,i)=>`<li class="${i===mine?'me':''}"><span>${i+1}. ${tr('{0}本',e.s)}</span><span>${e.d}</span></li>`).join('')+'</ol>':'');
+  $('eoRevive').hidden=END.revived||sc===0;
+  $('eoRank').textContent=PG()?tr('世界ランキング'):tr('ランキング'); $('eoShare').hidden=sc===0;
+  if(isBest&&sc>0){burst(); SFX.cracker(); SFX.applause(); if(sc>=8) askReview();} else SFX.boing&&SFX.boing();
+  show('endOver'); $('hud').hidden=true;
+}
+function endlessLeave(go){afterInter(go);}
+$('goEndless').onclick=()=>{audio(); SFX.tap();
+  if(!S.cleared[END_UNLOCK]&&!(DBG.on)){toast(tr('まだ遊べません'),tr('ステージ{0}をクリアすると遊べます',END_UNLOCK),2); return;}
+  startEndless();};
+$('eoAgain').onclick=()=>{SFX.tap(); endlessLeave(()=>startEndless());};
+$('eoTitle').onclick=()=>{SFX.tap(); endlessLeave(()=>{END=null; G.mode='menu'; G.demo=true; G.cfg=stageCfg(3); G.st='aim'; G.confetti=[]; show('title');});};
+$('eoRevive').onclick=()=>{if(!END||END.revived) return; SFX.tap();
+  playAd(()=>{END.revived=true; END.over=false; END.hearts=1; G.mode='play'; G.demo=false; show(null); retract(); updateHud(); toast(tr('復活！'),tr('ハート1つで再開'),1.4);},0);};
+$('eoRank').onclick=()=>{SFX.tap(); pgShow();};
+
+/* ---------- party mode (pass the phone, 2-4 players) ---------- */
+let PARTY=null;
+const PARTY_LV=[[1,3,5,7,9],[8,12,16,20,24],[22,28,34,40,46]], PARTY_TRIES=3, PARTY_ROUNDS=5;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ptCount=2, ptLv=0;
+function openParty(){
+  const saved=(S.partyNames||[]).slice(0,4); ptCount=Math.max(2,saved.length||2);
+  renderPtNames(saved); show('party');
+}
+function ptNameList(){return [...document.querySelectorAll('#ptNames input')].map((el,i)=>el.value.trim()||tr('プレイヤー{0}',i+1));}
+function renderPtNames(keep){
+  const cur=keep||[...document.querySelectorAll('#ptNames input')].map(el=>el.value);
+  $('ptNames').innerHTML='';
+  for(let i=0;i<ptCount;i++){const el=document.createElement('input'); el.maxLength=10; el.placeholder=tr('プレイヤー{0}',i+1); el.value=cur[i]||''; el.setAttribute('aria-label',tr('プレイヤー{0}',i+1)); $('ptNames').appendChild(el);}
+  $('ptAdd').disabled=ptCount>=4; $('ptDel').disabled=ptCount<=2;
+}
+function startParty(names){
+  S.partyNames=names; save();
+  PARTY={players:names.map(n=>({name:n,pts:0,clears:0,first:0})),round:0,t:0,lv:PARTY_LV[ptLv]};
+  END={party:true,score:0,hearts:PARTY_TRIES,seed:(Math.random()*1e9)>>>0,revived:true,over:true};
+  partyHand();
+}
+const partyWho=()=>PARTY.players[(PARTY.round+PARTY.t)%PARTY.players.length];
+function partyScores(){return PARTY.players.map(p=>`<div><span>${esc(p.name)}</span><span>${tr('{0}点',p.pts)}</span></div>`).join('');}
+function partyHand(){
+  END.over=true;
+  G.mode='menu'; G.demo=true; G.cfg=endlessCfg(PARTY.lv[PARTY.round]); G.st='aim'; G.confetti=[]; G.floats=[];
+  $('phRound').textContent=tr('ラウンド {0}/{1}',PARTY.round+1,PARTY_ROUNDS)+'　'+G.cfg.ch.name;
+  $('phName').textContent=tr('{0}さん',partyWho().name);
+  $('phMsg').textContent=PARTY.round===0&&PARTY.t===0?tr('最初の人からスタート！'):tr('スマホを渡してね');
+  $('phScores').innerHTML=PARTY.round===0&&PARTY.t===0?'':partyScores();
+  show('pHand');
+}
+function partyPlay(){
+  END.hearts=PARTY_TRIES; END.score=PARTY.lv[PARTY.round]; END.over=false;
+  G.mode='play'; G.demo=false; endlessReset(); G.cfg=endlessCfg(END.score); show(null); updateHud();
+  toast(tr('{0}さんの番',partyWho().name),tr('チャンスは{0}回',PARTY_TRIES),1.6);
+  $('hint').hidden=false;
+}
+function partyHud(){
+  const p=partyWho();
+  $('hudStage').textContent='♥'.repeat(Math.max(0,END.hearts))+'♡'.repeat(Math.max(0,PARTY_TRIES-END.hearts))+'　'+tr('{0}さん（{1}/{2}）',p.name,PARTY.round+1,PARTY_ROUNDS);
+  $('hudTries').textContent=PARTY.players.map(x=>`${x.name} ${x.pts}`).join(' / ');
+  $('hudGear').textContent=tr('メリケン針 × 手縫い糸（道具なし・全員同じ）');
+}
+function partyPass(){
+  const p=partyWho(), pts=END.hearts; p.pts+=pts; p.clears++; if(pts===PARTY_TRIES) p.first++;
+  SFX.coin(); SFX.applause&&SFX.applause(); vibrate([30,40,60]); burst(); G.flash=1;
+  floatText(tr('+{0}点！',pts),W*0.5,H*0.36,'#e5b54c',34); updateHud();
+}
+function partyMiss(){
+  END.hearts--; vibrate([40,30,40]); updateHud();
+  if(END.hearts>0) floatText(tr('あと{0}回',END.hearts),W*0.5,H*0.3,'#d24b4b',26);
+  else floatText(tr('ざんねん！'),W*0.5,H*0.3,'#d24b4b',30);
+}
+function partyNext(){
+  END.over=true; PARTY.t++;
+  if(PARTY.t>=PARTY.players.length){PARTY.t=0; PARTY.round++;}
+  if(PARTY.round>=PARTY_ROUNDS) partyOver(); else partyHand();
+}
+function partyOver(){
+  const ps=PARTY.players.slice().sort((a,b)=>b.pts-a.pts);
+  let place=0;
+  const rows=ps.map((p,i)=>{ if(i===0||p.pts!==ps[i-1].pts) place=i+1;
+    return `<li class="${place===1?'win':''}"><span>${place===1?crownSvg(18)+' ':''}${tr('{0}位',place)}　${esc(p.name)}</span><span>${tr('{0}点',p.pts)}<small>（${tr('{0}/{1}本',p.clears,PARTY_ROUNDS)}）</small></span></li>`;});
+  const winners=ps.filter(p=>p.pts===ps[0].pts);
+  $('poWin').textContent=ps[0].pts===0?tr('全員0点…もう一回！'):winners.length>1?tr('引き分け！'):tr('{0}さんの優勝！',ps[0].name);
+  $('poRank').innerHTML=rows.join('');
+  S.clears=(S.clears||0)+1; if(S.clears%INTER_EVERY===0) G.interDue=true; save();
+  G.mode='menu'; G.demo=true; G.st='aim';
+  show('pOver'); if(ps[0].pts>0){burst(); SFX.cracker(); SFX.applause();}
+}
+function partyToTitle(){END=null; PARTY=null; G.mode='menu'; G.demo=true; G.cfg=stageCfg(3); G.st='aim'; G.confetti=[]; show('title');}
+function partyQuit(){
+  if(!confirm(tr('みんなでモードをやめますか？'))) return;
+  partyToTitle();
+}
+$('goParty').onclick=()=>{audio(); SFX.tap(); openParty();};
+$('ptBack').onclick=()=>{SFX.tap(); show('title');};
+$('ptAdd').onclick=()=>{SFX.tap(); if(ptCount<4){ptCount++; renderPtNames();}};
+$('ptDel').onclick=()=>{SFX.tap(); if(ptCount>2){ptCount--; renderPtNames();}};
+document.querySelectorAll('#ptLv .ptab').forEach(b=>b.onclick=()=>{SFX.tap(); ptLv=+b.dataset.lv; document.querySelectorAll('#ptLv .ptab').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));});
+$('ptGo').onclick=()=>{SFX.tap(); startParty(ptNameList());};
+$('phGo').onclick=()=>{SFX.tap(); partyPlay();};
+$('phQuit').onclick=()=>{SFX.tap(); partyQuit();};
+$('poAgain').onclick=()=>{SFX.tap(); const n=PARTY.players.map(p=>p.name); afterInter(()=>startParty(n));};
+$('poEdit').onclick=()=>{SFX.tap(); afterInter(()=>{END=null; PARTY=null; openParty();});};
+$('poTitle').onclick=()=>{SFX.tap(); afterInter(partyToTitle);};
+/* ---------- daily: today's five needles ---------- */
+// the same five needles for everyone on the same (local) date; one tap per needle, scored by how close to the centre it went
+const DAY0=Math.floor(Date.UTC(2026,11,20)/864e5)-1, DAILY_N=5;
+const dayNo=(d=new Date())=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)-DAY0;
+const DAILY_SLOTS=[
+  {ch:['chabudai'],m:[8,14]},{ch:['park','fan'],m:[13,20]},{ch:['train','snow'],m:[18,26]},{ch:['sea','night','cat'],m:[24,34]},{ch:['space','far'],m:[32,44]},
+];
+const DAILY_RED=250, DAILY_GOLD=400;
+function dailyRng(n,i){const r=rng(Math.imul(n*31+i+1,2654435761)>>>0); r(); r(); return r;}
+function dailyCfg(n,i){
+  const r=dailyRng(n,i), sl=DAILY_SLOTS[i], id=sl.ch[Math.floor(r()*sl.ch.length)];
+  const ks=id==='cat'?END_KS.slice(0,4):END_KS;          // cat + wind can leave no opening at all, so keep the wind out
+  const k=ks[Math.floor(r()*ks.length)], m=sl.m[0]+r()*(sl.m[1]-sl.m[0]);
+  let mix=null; if(id==='far'){const pool=END_MIX.slice(); mix=[]; while(mix.length<2) mix.push(pool.splice(Math.floor(r()*pool.length),1)[0]);}
+  const c=stageCfg(1+Math.floor(r()*40),{i:CHAPTERS.findIndex(x=>x.id===id),k,m,mix});
+  c.phase0=r()*4*c.A; return c;
+}
+const dailyPts=r=>!r.ok?0:isCenter(r)?100:Math.round(95-45*Math.min(1,Math.abs(r.dx)/(r.tol+0.15)));
+const dailyRec=()=>S.daily[dayNo()];
+const dailyDone=()=>{const d=dailyRec(); return !!(d&&d.done);};
+const dailyStreak=()=>S.dLast>=dayNo()-1?S.dStreak:0;
+let dyGain=null, dyTry=null;           // coins just earned / score of a practice run, shown once on the daily screen
+function startDaily(practice){
+  const n=dayNo(), old=!practice&&S.daily[n]; dyGain=null; dyTry=null;
+  END={daily:true,practice:!!practice,n,marks:old?old.m.slice():[],mm:old?old.mm.slice():[],score:0,hearts:1,revived:true,over:false};
+  if(END.marks.length>=DAILY_N){dailyNext(); return;}
+  G.mode='play'; G.demo=false; dailyNeedle(); show(null); $('hint').hidden=false;
+}
+function dailyNeedle(){
+  const i=END.marks.length; END.hearts=1; END.over=false;
+  resetNeedle(dailyCfg(END.n,i)); G.phase=G.cfg.phase0; updateHud();
+  toast(tr('{0}本目',i+1),G.cfg.ch.name+'　'+G.cfg.ch.sub,1.7);
+}
+const dailySum=()=>END.marks.reduce((a,b)=>a+b,0);
+function dailyHud(){
+  $('hudStage').textContent=tr('今日の5本　{0}/{1}',Math.min(DAILY_N,END.marks.length+(END.over||END.told?0:1)),DAILY_N);
+  $('hudTries').textContent=tr('{0}点',dailySum())+(END.practice?tr('（練習）'):'');
+  $('hudGear').textContent=tr('1本につき1回だけ・全員同じ針');
+}
+function dailyMark(pts){
+  END.marks.push(pts); END.mm.push(Math.round(Math.abs(G.res.dx)*MM_PER_U*100)/100);
+  if(!END.practice){S.daily[END.n]={m:END.marks.slice(),mm:END.mm.slice(),s:dailySum()}; save();}
+  END.told=true; updateHud(); END.told=false;
+}
+function dailyPass(){
+  const pts=dailyPts(G.res); dailyMark(pts); G.flash=1; SFX.coin(); vibrate(30);
+  floatText(tr('+{0}点',pts),W*0.5,H*0.36,'#e5b54c',36);
+  if(pts===100){SFX.center(); burst(); vibrate([20,30,20]); floatText(tr('ど真ん中！'),W*0.5,H*0.27,'#fff3c4',30);}
+}
+function dailyMiss(){END.hearts=0; dailyMark(0); vibrate([40,30,40]);}
+function dailyNext(){
+  if(END.over) return;
+  END.over=true;
+  if(END.marks.length<DAILY_N){dailyNeedle(); return;}
+  const sum=dailySum(), n=END.n;
+  if(END.practice) dyTry=sum;
+  else{
+    S.dStreak=S.dLast===n-1?S.dStreak+1:1; S.dLast=n; const best=sum>S.dBest; S.dBest=Math.max(S.dBest,sum);
+    S.daily[n].done=1; for(const k of Object.keys(S.daily)) if(+k<n-60) delete S.daily[k];
+    dyGain=[[tr('得点のコイン'),Math.floor(sum/5)],[tr('連続{0}日目のボーナス',S.dStreak),10*Math.min(7,S.dStreak)]];
+    dyGain.forEach(g=>S.coins+=g[1]); dyGain.best=best&&sum>0;
+    if(S.dStreak%7===0){S.tools.itotoshi=(S.tools.itotoshi||0)+1; dyGain.gift=true;}
+    S.clears=(S.clears||0)+1; if(S.clears%INTER_EVERY===0) G.interDue=true;
+    save(); bellSync();
+    if(sum>=DAILY_RED){burst(); SFX.cracker(); SFX.applause(); if(S.dStreak>=2) askReview();}
+  }
+  dailyExit(); openDaily();
+}
+function dailyExit(){END=null; G.mode='menu'; G.demo=true; G.cfg=stageCfg(3); G.st='aim'; G.floats=[];}
+function dailyLeave(){SFX.tap(); if(G.st==='pass'&&!G.res.burst){G.res.burst=true; dailyPass();} dailyExit(); G.confetti=[]; openDaily();}
+function markCells(m,mm){return Array.from({length:DAILY_N},(_,i)=>{const p=m[i]; if(p==null) return '<div class="miss">・<small>&nbsp;</small></div>';
+  return `<div class="${p===100?'best':p?'hit':'miss'}">${p||'×'}<small>${mm[i]<5?mm[i].toFixed(2)+'mm':'—'}</small></div>`;}).join('');}
+function openDaily(){
+  const n=dayNo(), d=S.daily[n]; if(d&&d.fly&&!END){d.m.push(0); d.mm.push(9); delete d.fly; save();}
+  const done=!!(d&&d.done), part=!!(d&&!d.done&&d.m.length), st=dailyStreak();
+  $('dyNo').textContent=tr('第{0}回',n); $('dyStreak').textContent=st>1?tr('{0}日連続',st):'';
+  $('dyScore').hidden=!done; $('dyMarks').hidden=!done&&!part;
+  if(done) $('dyScore').innerHTML=`${d.s}<small>/ ${DAILY_N*100}</small>`;
+  if(d) $('dyMarks').innerHTML=markCells(d.m,d.mm);
+  $('dyText').textContent=done?(dyTry!=null?tr('練習は {0}点でした。記録に残るのは1回目だけです。',dyTry):dyGain&&dyGain.best?tr('自己ベスト更新！　また明日、新しい5本が届きます。'):tr('また明日、新しい5本が届きます。自己ベストは {0}点。',S.dBest))
+    :tr('毎日とどく5本の針。世界中のみんなが同じ針に挑みます。1本につき挑戦は1回だけ。真ん中に近いほど高得点で、500点満点です。');
+  $('dyLines').innerHTML=(dyGain||[]).map(([k,v])=>`<div><span>${k}</span><span class="coin">${v}</span></div>`).join('')+(dyGain&&dyGain.gift?`<div><span>${tr('7日連続のごほうび')}</span><b style="color:var(--kin)">${tr('糸通し')} +1</b></div>`:'');
+  $('dyGo').hidden=done; $('dyGo').textContent=part?(d.m.length>=DAILY_N?tr('結果を見る'):tr('つづきから（{0}本目）',d.m.length+1)):tr('挑戦する');
+  $('dyShare').hidden=!done; $('dyPractice').hidden=!done; $('dyNext').hidden=!done;
+  $('dyBell').hidden=!bellPlugin(); $('dyBell').setAttribute('aria-pressed',S.bell?'true':'false');
+  $('dyCalN').textContent=tr('{0}日ぶん',Object.values(S.daily).filter(x=>x.done).length);
+  refreshCoins(); show('daily'); tickDaily(); drawCalendar();
+}
+function tickDaily(){
+  if($('daily').hidden) return;
+  const now=new Date(), t=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now, z=x=>String(x).padStart(2,'0');
+  $('dyNext').textContent=tr('次の5本まで {0}',`${Math.floor(t/36e5)}:${z(Math.floor(t/6e4)%60)}:${z(Math.floor(t/1e3)%60)}`);
+  if(!$('dyNext').hidden&&!dailyDone()) openDaily();   // midnight passed while the screen was open
+}
+setInterval(tickDaily,1000);
+/* the calendar is a cloth of 4 weeks; every day played adds one stitched motif */
+function drawCalendar(){
+  const c=$('dyCal'), w=c.clientWidth||300, gap=4, cw=(w-gap*6)/7, h=cw*4+gap*3, d=Math.min(window.devicePixelRatio||1,2.5);
+  c.style.height=h+'px'; c.width=Math.round(w*d); c.height=Math.round(h*d);
+  const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h);
+  const n=dayNo(), dow=new Date().getDay(), first=n-dow-21;
+  for(let i=0;i<28;i++){
+    const day=first+i, x=(i%7)*(cw+gap), y=Math.floor(i/7)*(cw+gap), rec=S.daily[day], on=rec&&rec.done;
+    g.fillStyle=on?'#24365e':'rgba(18,27,49,.45)'; g.beginPath(); g.roundRect?g.roundRect(x,y,cw,cw,6):g.rect(x,y,cw,cw); g.fill();
+    if(day===n){g.strokeStyle='#e5b54c'; g.lineWidth=2; g.setLineDash([]); g.stroke();}
+    if(on) motif(g,x+cw/2,y+cw/2,cw*0.4,Math.floor(i/7),rec.s>=DAILY_GOLD?'#e5b54c':rec.s>=DAILY_RED?'#e2574f':'#ece6d6');
+    if(!on&&day<=n){g.fillStyle='rgba(236,230,214,.28)'; g.beginPath(); g.arc(x+cw/2,y+cw/2,1.6,0,Math.PI*2); g.fill();}
+  }
+}
+function motif(g,x,y,r,kind,col){
+  g.save(); g.translate(x,y); g.strokeStyle=col; g.lineWidth=Math.max(1.4,r*0.11); g.lineCap='round'; g.setLineDash([r*0.24,r*0.2]);
+  const ray=(a,r0,r1)=>{g.beginPath(); g.moveTo(Math.cos(a)*r0,Math.sin(a)*r0); g.lineTo(Math.cos(a)*r1,Math.sin(a)*r1); g.stroke();};
+  if(kind===0){for(let i=0;i<8;i++) ray(i*Math.PI/4,r*0.18,i%2?r*0.8:r);}                                      // 花刺し
+  else if(kind===1){for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){g.beginPath(); g.arc(a*r,b*r,r,Math.atan2(-b,0),Math.atan2(0,-a),a*b<0?false:true); g.stroke();}} // 七宝
+  else if(kind===2){for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6; ray(a,0,r); g.beginPath(); g.moveTo(Math.cos(a)*r,Math.sin(a)*r); g.lineTo(Math.cos(a+Math.PI/3)*r,Math.sin(a+Math.PI/3)*r); g.stroke();}} // 麻の葉
+  else{for(const q of [1,0.55]){g.beginPath(); g.moveTo(0,-r*q); g.lineTo(r*q,0); g.lineTo(0,r*q); g.lineTo(-r*q,0); g.closePath(); g.stroke();}} // 枡刺し
+  g.restore();
+}
+$('goDaily').onclick=()=>{audio(); SFX.tap(); dyGain=null; dyTry=null; openDaily();};
+$('dyBack').onclick=()=>{SFX.tap(); afterInter(()=>{G.confetti=[]; show('title');});};
+$('dyGo').onclick=()=>{audio(); SFX.tap(); startDaily(false);};
+$('dyPractice').onclick=()=>{audio(); SFX.tap(); startDaily(true);};
+$('dyShare').onclick=()=>{SFX.tap(); const d=dailyRec(); if(!d) return;
+  const row=d.m.map(p=>p===100?'🎯':p?'🧵':'❌').join(''), st=dailyStreak();
+  share(tr('針の穴チャレンジ 今日の5本 第{0}回',dayNo())+'\n'+row+' '+tr('{0}/500点',d.s)+(st>1?tr('（{0}日連続）',st):''),
+    {top:tr('今日の5本　第{0}回',dayNo()),big:tr('{0}点',d.s),sub:st>1?tr('{0}日連続',st):tr('500点満点'),marks:d.m});};
+
+/* ---------- daily reminder (opt-in, Android app only) ---------- */
+const bellPlugin=()=>NATIVE&&window.Capacitor.Plugins.LocalNotifications||null;
+async function bellSync(){
+  const L=bellPlugin(); if(!L||!S.bell) return;
+  try{
+    // only the next 7 days are booked: someone who stops playing stops being reminded
+    const ids=[1,2,3,4,5,6,7]; await L.cancel({notifications:ids.map(id=>({id}))});
+    const now=new Date(), list=[];
+    for(let i=0;i<7;i++){const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,19,0,0); if(at<=now||(i===0&&dailyDone())) continue;
+      list.push({id:i+1,title:tr('今日の5本'),body:i<=1&&dailyStreak()>1?tr('{0}日連続の記録がかかっています。今日の5本、通しに行こう。',dailyStreak()):tr('今日の針が届いています。5本だけ、通しに行こう。'),schedule:{at},isExactNotification:false});}   // inexact: no "Alarms & reminders" permission screen
+    if(list.length) await L.schedule({notifications:list});
+  }catch(e){console.warn('bell',e);}
+}
+$('dyBell').onclick=async()=>{SFX.tap(); const L=bellPlugin(); if(!L) return;
+  if(S.bell){S.bell=0; save(); try{await L.cancel({notifications:[1,2,3,4,5,6,7].map(id=>({id}))});}catch(e){} toast(tr('お知らせをオフにしました'),'',1.4);}
+  else{let ok=false; try{ok=(await L.requestPermissions()).display==='granted';}catch(e){}
+    if(ok){S.bell=1; save(); await bellSync(); toast(tr('お知らせをオンにしました'),tr('遊んだ日は届きません'),1.6);}
+    else toast(tr('通知が許可されていません'),tr('スマホの設定で、このアプリの通知をオンにしてください'),2.4);}
+  $('dyBell').setAttribute('aria-pressed',S.bell?'true':'false');};
+
+/* ---------- share: text + a stitched result card ---------- */
+const SITE='https://shakewakame.github.io/hari/';
+function shareCard({top,big,sub,marks}){
+  const c=document.createElement('canvas'); c.width=c.height=1080; const g=c.getContext('2d'), F='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans JP",system-ui,sans-serif';
+  const bg=g.createRadialGradient(540,420,80,540,540,760); bg.addColorStop(0,'#2c4273'); bg.addColorStop(1,'#162240'); g.fillStyle=bg; g.fillRect(0,0,1080,1080);
+  g.strokeStyle='rgba(236,230,214,.5)'; g.lineWidth=6; g.setLineDash([26,18]); g.lineCap='round'; g.strokeRect(44,44,992,992); g.setLineDash([]);
+  // needle and thread across the card
+  g.save(); g.translate(540,865); g.rotate(-0.05); const nl=g.createLinearGradient(0,-24,0,24); nl.addColorStop(0,'#5d6676'); nl.addColorStop(.3,'#f6f8fb'); nl.addColorStop(1,'#4c5463');
+  g.strokeStyle='#8f2622'; g.lineWidth=20; g.beginPath(); g.moveTo(-250,0); g.bezierCurveTo(-250,-55,-330,-62,-420,-34); g.stroke();
+  g.fillStyle=nl; g.beginPath(); g.moveTo(-300,-24); g.lineTo(300,-19); g.lineTo(430,0); g.lineTo(300,19); g.lineTo(-300,24); g.arc(-300,0,24,Math.PI/2,Math.PI*1.5); g.closePath(); g.moveTo(-285,-9); g.lineTo(-215,-9); g.arc(-215,0,9,-Math.PI/2,Math.PI/2); g.lineTo(-285,9); g.arc(-285,0,9,Math.PI/2,Math.PI*1.5); g.fill('evenodd');
+  g.strokeStyle='#d2403a'; g.beginPath(); g.moveTo(-250,2); g.bezierCurveTo(-250,70,-130,72,-40,48); g.stroke(); g.restore();
+  g.textAlign='center'; const fit=(t,px,max)=>{let z=px; do{g.font=`900 ${z}px ${F}`; z-=4;}while(g.measureText(t).width>max&&z>24);};
+  g.fillStyle='#ece6d6'; fit(top,58,880); g.fillText(top,540,190);
+  fit(big,230,900); g.fillStyle='#a52c27'; g.fillText(big,540,498); g.fillStyle='#f5f0e3'; g.fillText(big,540,488);
+  if(sub){g.fillStyle='#e5b54c'; fit(sub,56,880); g.fillText(sub,540,590);}
+  if(marks) marks.forEach((p,i)=>{const x=540+(i-2)*160,y=715; g.fillStyle=p===100?'#e5b54c':p?'#d2403a':'#2a3b62'; g.beginPath(); g.arc(x,y,62,0,Math.PI*2); g.fill();
+    g.strokeStyle=p===100?'rgba(18,27,49,.4)':'rgba(245,240,227,.5)'; g.lineWidth=4; g.setLineDash([12,9]); g.beginPath(); g.arc(x,y,51,0,Math.PI*2); g.stroke(); g.setLineDash([]);
+    g.fillStyle=p===100?'#121b31':'#f5f0e3'; g.font=`900 44px ${F}`; g.fillText(p?String(p):'×',x,y+16);});
+  g.fillStyle='#ece6d6'; g.font=`700 40px ${F}`; g.fillText(tr('針の穴チャレンジ'),540,992);
+  return c;
+}
+async function share(text,card){
+  const msg=text+'\n'+SITE, c=card&&shareCard(card);
+  const X=NATIVE&&window.Capacitor.Plugins.Growth;
+  if(X){try{await X.share({text:msg,title:tr('結果をシェアする'),image:c?c.toDataURL('image/jpeg',0.9).split(',')[1]:''}); return;}catch(e){console.warn('share',e);}}
+  try{
+    if(navigator.share){
+      const data={text:msg};
+      if(c&&navigator.canShare){const b=await new Promise(r=>c.toBlob(r,'image/png')), f=new File([b],'hari.png',{type:'image/png'}); if(navigator.canShare({files:[f]})) data.files=[f];}
+      await navigator.share(data); return;
+    }
+  }catch(e){if(e&&e.name==='AbortError') return;}
+  try{await navigator.clipboard.writeText(msg); toast(tr('結果をコピーしました'),tr('SNSやメッセージに貼りつけてください'),2);}catch(e){toast(tr('コピーできませんでした'),'',1.6);}
+}
+$('eoShare').onclick=()=>{SFX.tap(); const sc=END?END.score:S.endBest;
+  share(tr('針の穴チャレンジのエンドレスで、続けて{0}本通しました！何本通せる？',sc),{top:tr('エンドレス'),big:tr('{0}本',sc),sub:tr('自己ベスト {0}本',S.endBest)});};
+$('poShare').onclick=()=>{SFX.tap(); if(!PARTY) return; const ps=PARTY.players.slice().sort((a,b)=>b.pts-a.pts);
+  share(tr('針の穴チャレンジを{0}人で対戦！',ps.length)+'\n'+ps.map(p=>`${p.name} ${tr('{0}点',p.pts)}`).join(' / '),{top:tr('みんなでモード　結果発表'),big:$('poWin').textContent,sub:ps.map(p=>`${p.name} ${p.pts}`).join('　')});};
+
+/* ---------- store review: asked rarely, right after something went well ---------- */
+function askReview(){   // the store itself also limits how often its window appears
+  const X=NATIVE&&window.Capacitor.Plugins.Growth; if(!X||S.revN>=3||(S.clears||0)<8||Date.now()-S.revAt<45*864e5) return;
+  S.revAt=Date.now(); S.revN++; save();
+  setTimeout(()=>{if(!$('hud').hidden) return; X.review().catch(e=>console.warn('review',e));},2200);
+}
+
+/* ---------- browser version (the trial on the website) ---------- */
+const WEB=!!window.HARI_WEB, ON_ANDROID=/Android/i.test(navigator.userAgent), WEB_STAGES=20;
+const PLAY_URL='https://play.google.com/store/apps/details?id=com.shakewakame.harinoana&referrer=utm_source%3Dweb%26utm_medium%3Dtrial';
+const webWalled=n=>WEB&&ON_ANDROID&&n>WEB_STAGES;     // only where the app can actually be installed
+$('wallClose').onclick=()=>{SFX.tap(); $('wall').hidden=true;}; $('wallGo').href=PLAY_URL;
+if(WEB){document.body.classList.add('web'); $('appCta').hidden=false; $('appCta').href=PLAY_URL; if(!ON_ANDROID) $('appCta').textContent=tr('Android アプリ版もあります');}
+
+/* ---------- title buttons ---------- */
+const nextStage=()=>{for(let n=1;n<=STAGES;n++) if(!S.cleared[n]) return n; return 0;};
+function renderTitle(){
+  const n=nextStage(), st=dailyStreak(), d=dailyRec();
+  $('goPlayS').textContent=n===1?tr('まずは1本、通してみよう'):n?tr('ステージ{0} から',n):tr('全100ステージ制覇！');
+  $('goDailyS').textContent=dailyDone()?tr('{0}点　また明日！',d.s)+(st>1?tr('（{0}日連続）',st):''):st>1?tr('{0}日連続中。今日もあと5本！',st):tr('1日1回・世界中みんな同じ針');
+  $('goStages').hidden=n===1; renderEndNote();
+}
+function renderEndNote(){const ok=S.cleared[END_UNLOCK]||DBG.on;
+  $('goEndless').classList.toggle('locked',!ok);
+  $('endNote').textContent=ok?tr('ベスト {0}本',S.endBest):tr('ステージ{0}で解放',END_UNLOCK);}
+
+/* ---------- Google Play Games leaderboard (Android app only) ---------- */
+const LB_ENDLESS=window.HARI_LB_ENDLESS||'';
+const PG=()=>NATIVE&&LB_ENDLESS&&window.Capacitor.Plugins.PlayGames||null;
+async function pgSubmit(score){
+  const P=PG(); if(!P) return;
+  try{const a=await P.isAuthenticated(); if(!a.authenticated){S.pgPending=Math.max(S.pgPending||0,score); save(); return;}
+    await P.submitScore({leaderboardId:LB_ENDLESS,score});}catch(e){console.warn('pg submit',e);}
+}
+async function pgShow(){
+  const P=PG();
+  if(!P){toast(tr('世界ランキングはアプリ版で見られます'),tr('ここでは自分の記録トップ10を表示しています'),2.2); return;}
+  try{
+    let a=await P.isAuthenticated(); if(!a.authenticated) a=await P.signIn();
+    if(!a.authenticated){
+      // 原因を調べるため、Google から返ってきた内容を手前のウィンドウに出す
+      let d={}; try{d=await P.diagnose()||{};}catch(e){d={err:String(e&&e.message||e)};}
+      if(d.ok){a={authenticated:true};}
+      else{
+        const L=[];
+        L.push('signIn: '+(a.signInCode!=null?a.signInCode+' ':'')+(a.signInError||'false'));
+        L.push('player: '+(d.code!=null?d.code:'?')+' '+(d.message||d.err||''));
+        L.push('pkg: '+(d.pkg||'?')); L.push('appId: '+(d.appId||'?'));
+        L.push('sha1: '+(d.sha1||'?')); L.push('installer: '+(d.installer||'?'));
+        L.push('gms: '+(d.gms!=null?d.gms:'?')+' / '+(d.gmsVer||'?')); L.push('games app: '+(d.gamesApp||'?'));
+        L.push('app: '+(window.HARI_VERSION||'')+' '+new Date().toISOString().slice(0,16));
+        $('peText').textContent=L.join('\n'); $('peText').hidden=true; $('peCopy').textContent=tr('くわしい情報'); $('pgErr').hidden=false; return;
+      }
+    }
+    const best=Math.max(S.pgPending||0,S.endBest); if(best>0) await P.submitScore({leaderboardId:LB_ENDLESS,score:best}); S.pgPending=0; save();
+    await P.showLeaderboard({leaderboardId:LB_ENDLESS});
+  }catch(e){console.warn('pg show',e); toast(tr('ランキングを開けませんでした'),tr('時間をおいてもう一度お試しください'),2);}
+}
+$('peClose').onclick=()=>{SFX.tap(); $('pgErr').hidden=true;};
+$('peRetry').onclick=()=>{SFX.tap(); $('pgErr').hidden=true; pgShow();};
+$('peCopy').onclick=async()=>{SFX.tap(); if($('peText').hidden){$('peText').hidden=false; $('peCopy').textContent=tr('コピー'); return;} try{await navigator.clipboard.writeText($('peText').textContent); toast(tr('コピーしました'),'',1.2);}catch(e){toast(tr('コピーできませんでした'),tr('スクショで送ってください'),1.6);}};
+setTimeout(()=>{if(S.endBest>0) pgSubmit(S.endBest);},4000);   // keep the leaderboard in step with the saved best
+
+/* title */
+$('goPlay').onclick=()=>{audio(); SFX.tap(); const n=nextStage(); n?startStage(n):openStages();};
+$('goStages').onclick=()=>{audio(); SFX.tap(); openStages();};
+$('goShop').onclick=()=>{audio(); SFX.tap(); openShop('title');};
+function renderSound(){$('soundBtn').textContent=tr('音：')+(S.sound?tr('オン'):tr('オフ'));}
+$('langBtn').textContent=LANG==='ja'?'Language: English':'言語：日本語'; $('langBtn').onclick=()=>setLang(LANG==='ja'?'en':'ja');
+$('soundBtn').onclick=()=>{S.sound=!S.sound; save(); renderSound(); if(S.sound){audio(); SFX.tap();}};
+
+/* stage select */
+function openStages(){
+  G.mode='menu';
+  const wrap=$('chapters'); wrap.innerHTML='';
+  CHAPTERS.forEach((ch,ci)=>{
+    const sec=document.createElement('div'); sec.className='chapter';
+    sec.innerHTML=tr('<h3>第{0}章　{1}<span>{2}</span></h3>',ci+1,ch.name,ch.sub);
+    const grid=document.createElement('div'); grid.className='grid';
+    for(let n=ci*10+1;n<=ci*10+10;n++){
+      const b=document.createElement('button'); b.className='cell';
+      const locked=n>1&&!S.cleared[n-1];
+      if(S.cleared[n]) b.classList.add('clear'); if(locked) b.classList.add('lock');
+      b.innerHTML=(locked?tr('・'):n)+`<small>${VARIANTS[(n-1)%10].name}</small>`+(S.crowns[n]?crownSvg(20):'');
+      b.setAttribute('aria-label',tr('ステージ{0}',n)+(locked?tr('（未開放）'):S.cleared[n]?tr('（クリア済み）'):''));
+      b.onclick=()=>{audio(); SFX.tap(); startStage(n);};
+      grid.appendChild(b);
+    }
+    sec.appendChild(grid); wrap.appendChild(sec);
+  });
+  refreshCoins(); show('stages');
+}
+$('stBack').onclick=()=>{SFX.tap(); show('title');};
+
+/* shop */
+let shopTab='needle', shopFrom='title';
+function openShop(from){shopFrom=from; renderShop(); show('shop');}
+$('shBack').onclick=()=>{SFX.tap(); if(shopFrom==='stages') openStages(); else if(shopFrom==='play'){show(null); updateHud();} else show('title');};
+$('tShop').onclick=()=>{SFX.tap(); openShop('play');};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{shopTab=t.dataset.tab; SFX.tap(); renderShop();});
+function dots(v,max){let s='<span class="dots">'; for(let i=1;i<=max;i++) s+=`<i class="${i<=v?'on':''}"></i>`; return s+'</span>';}
+function easeTag(t1,t0){
+  if(t1<0) return tr('<span class="ez bad">今の組み合わせだと入らない</span>');
+  if(t0<0) return tr('<span class="ez good">これなら入るようになる</span>');
+  const r=t1/t0; if(Math.abs(r-1)<0.05) return tr('<span class="ez">今と同じ</span>');
+  return r>1?tr('<span class="ez good">今より {0}倍 入りやすい</span>',r.toFixed(1)):tr('<span class="ez bad">今より むずかしい（{0}倍）</span>',r.toFixed(1));
+}
+function renderShop(){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===shopTab?'true':'false'));
+  const box=$('items'); let html='';
+  const cn=curNeedle(), ct=curThread(), t0=tolOf(cn.E,ct.T);
+  const mm=t=>t<0?tr('入らない'):`±${(t*MM_PER_U).toFixed(2)}mm`;
+  if(shopTab==='needle'||shopTab==='thread'){
+    html+=tr('<div class="patch combo"><div class="nm">いまの組み合わせ</div><canvas class="pv" data-pv="combo"></canvas>\n      <div class="ds">{0}{1} × {2}{3}　当たりの幅 {4}<br>{5}</div></div>',pdot(cn.id),cn.name,pdot(ct.id),ct.name,mm(t0),isCompat()?tr('<b style="color:{0}">相性◎　もらえるコインが2倍</b>',PAIR[ct.id]):tr('相性ボーナスなし'));
+    html+=tr('<div class="patch combo"><div class="nm">相性のいい組み合わせ</div>\n      <div class="ds">同じ色の針と糸を組み合わせると、<b>もらえるコインが2倍</b>になります。入りやすさは初期装備と同じくらいです。</div>\n      {0}</div>',Object.keys(COMPAT).map(k=>{const [t,n]=k.split('|'), tt=THREADS.find(x=>x.id===t), nn=NEEDLES.find(x=>x.id===n), on=S.eq.thread===t&&S.eq.needle===n;
+        return `<div class="pairrow" style="color:${PAIR[t]}"><i style="background:${PAIR[t]}"></i>${nn.name} × ${tt.name}<span>${on?tr('使用中'):(owns(nn)&&owns(tt)?tr('そろっている'):'')}</span></div>`;}).join(''));
+    const list=shopTab==='needle'?NEEDLES:THREADS, key=shopTab;
+    list.forEach(it=>{
+      const eq=S.eq[key]===it.id, own=owns(it), mate=partnerOf(key,it.id);
+      const t1= key==='needle'? tolOf(it.E,ct.T) : tolOf(cn.E,it.T);
+      const btn= eq?tr('<button class="btn sub sm" disabled>使用中</button>')
+        : own?tr('<button class="btn sub sm" data-eq="{0}:{1}">使う</button>',key,it.id)
+        : !unlocked(it)?tr('<button class="btn sub sm" disabled>ステージ{0}<br>クリアで入荷</button>',it.unlock)
+        : `<button class="btn gold sm" data-buy="${key}:${it.id}" ${S.coins<it.price?'disabled':''}><span class="coin" style="color:inherit">${it.price.toLocaleString()}</span></button>`;
+      const tags=(it.hard?tr('<span class="tag hard">むずかしい</span>'):'')+(it.id===(key==='needle'?'meriken':'tenui')?tr('<span class="tag">初期装備</span>'):'');
+      html+=`<div class="patch item${mate?' has-pair':''}" style="--pair:${PAIR[it.id]||'transparent'}">
+        <div><div class="nm">${pdot(it.id)}${it.name}${tags}</div><div class="meter">${eq?tr('<span class="ez">使用中</span>'):easeTag(t1,t0)}</div></div>${btn}
+        <canvas class="pv" data-pv="${key}:${it.id}"></canvas>
+        <div class="ds">${it.desc}${mate?tr('<span class="pairline" style="color:{0}"><i style="background:{1}"></i>同じ色の{2}（{3}）と組み合わせると コイン2倍</span>',PAIR[it.id],PAIR[it.id],key==='needle'?tr('糸'):tr('針'),mate.name):''}</div></div>`;
+    });
+  }else if(shopTab==='tool'){
+    TOOLS.forEach(it=>{
+      const t1=tolOf(cn.E,ct.T,{[it.id]:true});
+      html+=tr('<div class="patch item"><div><div class="nm">{0}</div><div class="meter">持っている数：{1}　{2}</div></div>\n        <button class="btn gold sm" data-tool="{3}" {4}><span class="coin" style="color:inherit">{5}</span></button>\n        <canvas class="pv" data-pv="tool:{6}"></canvas>\n        <div class="ds">{7}<br>ゲーム画面の下のボタンで使います。ステージを出ると効果はなくなります。使うと王冠（素手クリア）はもらえません。</div></div>',it.name,S.tools[it.id]||0,easeTag(t1,t0).replace(tr('今より'),tr('クリアまでずっと')),it.id,S.coins<it.price?'disabled':'',it.price,it.id,it.desc);
+    });
+  }else{
+    html+=tr('<div class="patch item"><div><div class="nm">広告を見る</div><div class="meter">短い動画を見て +{0}コイン（章をクリアするごとに +50）</div></div>\n      <button class="btn gold sm" id="shopAd">見る</button>{1}</div>',adCoins(),NATIVE?'':tr('<div class="ds">ブラウザ版ではダミーの画面が5秒出ます。</div>'));
+    if(!RELEASE) [[tr('ひとつかみ'),500,tr('120円')],[tr('お裁縫箱いっぱい'),1800,tr('370円')],[tr('呉服屋さん'),5500,tr('980円')]].forEach(([n,c,p])=>{
+      html+=tr('<div class="patch item"><div><div class="nm">{0}</div><div class="meter"><span class="coin">{1}</span></div></div>\n        <button class="btn sub sm" disabled>{2}</button><div class="ds">アプリ版で購入できるようになります。</div></div>',n,c.toLocaleString(),p);
+    });
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('canvas.pv').forEach(drawPreview);
+  box.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.eq.split(':'); S.eq[k]=id; save(); SFX.tap(); renderShop();});
+  box.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.buy.split(':'); const it=(k==='needle'?NEEDLES:THREADS).find(x=>x.id===id);
+    if(S.coins<it.price) return; S.coins-=it.price; S.owned[id]=1; S.eq[k]=id; save(); SFX.coin(); refreshCoins(); renderShop(); toast(tr('買いました！'),it.name,1.2);});
+  box.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const it=TOOLS.find(x=>x.id===b.dataset.tool);
+    if(S.coins<it.price) return; S.coins-=it.price; S.tools[it.id]=(S.tools[it.id]||0)+1; save(); SFX.coin(); refreshCoins(); renderShop();});
+  const sa=$('shopAd'); if(sa) sa.onclick=()=>playAd(()=>renderShop());
+  refreshCoins();
+}
+
+/* ---------- shop previews: the item itself on the left, a close-up of the eye with the thread on the right ---------- */
+function drawPreview(cv){
+  const spec=cv.dataset.pv, w=cv.clientWidth||300, h=84, d=Math.min(window.devicePixelRatio||1,2.5);
+  cv.width=Math.round(w*d); cv.height=Math.round(h*d);
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0);
+  let nd=curNeedle(), th=curThread(), use={}, art=null;
+  if(spec!=='combo'){const [k,id]=spec.split(':');
+    if(k==='needle'){nd=NEEDLES.find(x=>x.id===id); art=['needle',nd];}
+    else if(k==='thread'){th=THREADS.find(x=>x.id===id); art=['thread',th];}
+    else {use={[id]:true}; art=['tool',id];}}
+  const split=art?Math.round(w*0.42):0;
+  if(art){g.save(); g.translate(split/2,h/2); drawArt(g,art,split); g.restore();
+    g.strokeStyle='rgba(236,230,214,.15)'; g.setLineDash([3,4]); g.lineWidth=1; g.beginPath(); g.moveTo(split,10); g.lineTo(split,h-10); g.stroke(); g.setLineDash([]);}
+  drawCloseup(g,split,w,h,nd,th,use);
+}
+function drawCloseup(g,x0,x1,h,nd,th,use){
+  const k=2.8, cx=x0+(x1-x0)*0.42, cy=h*0.46;
+  const E=nd.E*k, hh=Math.min(nd.h*k*0.8,36), hi=hh*0.42, T=th.T*k, Tt=use.hasami?T*0.5:T;
+  const tol=tolOf(nd.E,th.T,use), fits=tol>=0;
+  g.save(); g.beginPath(); g.rect(x0,0,x1-x0,h); g.clip();
+  g.lineCap='butt';
+  if(fits){g.fillStyle=th.color; g.fillRect(cx-Tt/2,0,Tt,cy);}                       // behind the needle
+  const xl=cx-E/2-hh*0.7;
+  g.beginPath(); g.moveTo(xl+hh/2,cy-hh/2); g.lineTo(x1+20,cy-hh/2); g.lineTo(x1+20,cy+hh/2); g.lineTo(xl+hh/2,cy+hh/2); g.arc(xl+hh/2,cy,hh/2,Math.PI/2,Math.PI*1.5); g.closePath();
+  const hr=hi/2; g.moveTo(cx-E/2+hr,cy-hr); g.lineTo(cx+E/2-hr,cy-hr); g.arc(cx+E/2-hr,cy,hr,-Math.PI/2,Math.PI/2); g.lineTo(cx-E/2+hr,cy+hr); g.arc(cx-E/2+hr,cy,hr,Math.PI/2,Math.PI*1.5); g.closePath();
+  const ng=g.createLinearGradient(0,cy-hh/2,0,cy+hh/2); ng.addColorStop(0,'#5d6676'); ng.addColorStop(0.3,'#f6f8fb'); ng.addColorStop(0.55,'#b9c1cd'); ng.addColorStop(1,'#4c5463');
+  g.fillStyle=ng; g.fill('evenodd');
+  // the thread in front, coming up from below
+  const top=fits?cy:cy+hh/2+3;
+  g.fillStyle=th.color;
+  if(use.hasami){g.fillRect(cx-T/2,top+14,T,h-top-14); g.beginPath(); g.moveTo(cx-Tt/2,top+14); g.lineTo(cx+Tt/2,top+14); g.lineTo(cx+Tt/2,top); g.lineTo(cx-Tt/2,top+Tt); g.fill();}
+  else g.fillRect(cx-T/2,top,T,h-top);
+  if(th.fuzz){g.fillStyle='rgba(236,220,184,.3)'; g.fillRect(cx-T*0.65,top,T*1.3,h-top);}
+  if(use.itotoshi&&fits){const half=tol*k, L=Math.min(half*2.2,h-cy-4); g.strokeStyle='#e3e8ef'; g.lineWidth=1.6; g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx-half,cy+L*0.5); g.lineTo(cx,cy+L); g.lineTo(cx+half,cy+L*0.5); g.closePath(); g.stroke();}
+  g.restore();
+  g.font='700 11px "Zen Maru Gothic",system-ui,sans-serif'; g.textAlign='right';
+  g.fillStyle=fits?'rgba(236,230,214,.75)':'#ff9a90';
+  g.fillText(fits?tr('当たりの幅 ±{0}mm',(tol*MM_PER_U).toFixed(2)):tr('太すぎて入らない'),x1-8,h-8);
+}
+function drawArt(g,[type,it],aw){
+  const sil=(y0,y1)=>{const gr=g.createLinearGradient(0,y0,0,y1); gr.addColorStop(0,'#6b7483'); gr.addColorStop(0.35,'#f4f6fa'); gr.addColorStop(1,'#59616f'); return gr;};
+  if(type==='needle'){
+    const L=aw*0.8, t=Math.max(3,it.h*0.42), e=Math.max(5,it.E*1.2), x0=-L/2;
+    g.fillStyle=sil(-t/2,t/2); g.beginPath(); g.moveTo(x0+t/2,-t/2); g.lineTo(L/2-20,-t*0.4); g.lineTo(L/2,0); g.lineTo(L/2-20,t*0.4); g.lineTo(x0+t/2,t/2); g.arc(x0+t/2,0,t/2,Math.PI/2,Math.PI*1.5); g.closePath();
+    const ex=x0+t*0.8, eh=Math.max(1.4,t*0.4); g.rect(ex,-eh/2,e,eh); g.fill('evenodd');
+    if(PAIR[it.id]){g.fillStyle=PAIR[it.id]; g.beginPath(); g.arc(L/2-6,-t/2-10,4,0,Math.PI*2); g.fill();}
+    return;
+  }
+  if(type==='tool'){
+    if(it==='itotoshi'){const gr=g.createRadialGradient(-30,-4,2,-26,0,17); gr.addColorStop(0,'#f4f6fa'); gr.addColorStop(1,'#8d96a5');
+      g.fillStyle=gr; g.beginPath(); g.arc(-26,0,16,0,Math.PI*2); g.fill(); g.strokeStyle='rgba(60,70,85,.5)'; g.lineWidth=1.2; g.beginPath(); g.arc(-26,0,11,0,Math.PI*2); g.stroke();
+      g.strokeStyle='#e3e8ef'; g.lineWidth=1.6; g.beginPath(); g.moveTo(-10,0); g.lineTo(20,-14); g.lineTo(50,0); g.lineTo(20,14); g.closePath(); g.stroke();}
+    else{g.strokeStyle='#c9ced6'; g.lineWidth=6; g.lineCap='round'; g.beginPath(); g.arc(-32,0,13,Math.PI*0.5,Math.PI*1.5); g.stroke();
+      g.fillStyle=sil(-14,14); g.beginPath(); g.moveTo(-32,-13); g.lineTo(44,-3); g.lineTo(44,0); g.lineTo(-20,-4); g.fill(); g.beginPath(); g.moveTo(-32,13); g.lineTo(44,3); g.lineTo(44,0); g.lineTo(-20,4); g.fill();}
+    return;
+  }
+  const c=it.color;
+  switch(it.id){
+    case 'keito': g.fillStyle=c; g.beginPath(); g.arc(0,0,28,0,Math.PI*2); g.fill(); g.strokeStyle='rgba(120,90,50,.35)'; g.lineWidth=2;
+      for(let i=0;i<6;i++){g.beginPath(); g.ellipse(0,0,27,8+i*4,0.5+i*0.35,0,Math.PI*2); g.stroke();} break;
+    case 'tako': g.fillStyle=c; g.beginPath(); g.ellipse(0,0,30,22,0,0,Math.PI*2); g.fill(); g.strokeStyle='rgba(90,70,40,.4)'; g.lineWidth=1.5;
+      for(let i=-4;i<=4;i++){g.beginPath(); g.moveTo(i*7-10,-20); g.lineTo(i*7+10,20); g.stroke();} break;
+    case 'shishuito': g.fillStyle=c; g.beginPath(); g.ellipse(0,0,40,12,0,0,Math.PI*2); g.fill(); g.strokeStyle='rgba(0,0,0,.15)'; g.lineWidth=1.5;
+      for(let i=-6;i<=6;i++){g.beginPath(); g.moveTo(i*6-4,-10); g.lineTo(i*6+4,10); g.stroke();}
+      g.fillStyle='#f3efe4'; g.fillRect(-26,-13,10,26); g.fillRect(14,-13,10,26); break;
+    case 'tenui': case 'kinu': { const big=it.id==='tenui'; g.fillStyle='#b48a5e'; g.fillRect(-24,-24,48,7); g.fillRect(-24,17,48,7);
+      g.fillStyle=c; g.fillRect(-18,-17,36,34); g.strokeStyle='rgba(0,0,0,.12)'; g.lineWidth=1; for(let y=-14;y<17;y+=3){g.beginPath(); g.moveTo(-18,y); g.lineTo(18,y); g.stroke();}
+      if(!big){g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(-10,-17,5,34);} break;}
+    case 'mishin': g.fillStyle=c; g.beginPath(); g.moveTo(-10,-28); g.lineTo(10,-28); g.lineTo(22,22); g.lineTo(-22,22); g.fill();
+      g.strokeStyle='rgba(0,0,0,.1)'; for(let y=-24;y<22;y+=3){const hw=10+(y+28)*0.24; g.beginPath(); g.moveTo(-hw,y); g.lineTo(hw,y); g.stroke();}
+      g.fillStyle='#b48a5e'; g.fillRect(-25,22,50,6); break;
+    case 'tegusu': g.fillStyle='rgba(124,196,242,.25)'; g.beginPath(); g.arc(0,0,28,0,Math.PI*2); g.fill();
+      g.strokeStyle='rgba(214,236,255,.7)'; g.lineWidth=1; for(let r=12;r<26;r+=2.5){g.beginPath(); g.arc(0,0,r,0,Math.PI*2); g.stroke();}
+      g.fillStyle='rgba(124,196,242,.7)'; g.beginPath(); g.arc(0,0,8,0,Math.PI*2); g.fill(); break;
+  }
+  if(PAIR[it.id]){g.fillStyle=PAIR[it.id]; g.beginPath(); g.arc(38,-24,4,0,Math.PI*2); g.fill();}
+}
+
+/* result buttons */
+$('resNext').onclick=()=>{SFX.tap(); afterInter(()=>startStage(Math.min(STAGES,G.n+1)));};
+$('resAgain').onclick=()=>{SFX.tap(); afterInter(()=>startStage(G.n));};
+$('resList').onclick=()=>{SFX.tap(); afterInter(()=>{G.mode='menu'; G.demo=true; G.st='aim'; G.confetti=[]; openStages();});};
+
+/* stage select gets a shop shortcut via the coin chip */
+$('stShop').onclick=()=>{SFX.tap(); openShop('stages');};
+
+/* ---------- debug mode (tap the title 5 times, or open the page with #debug) ---------- */
+function setDebug(v){ if(RELEASE) return;DBG.on=v; saveDbg(); $('hudDbg').hidden=!v; $('titleDbg').hidden=!v; if(!v) $('dbg').hidden=true; toast(v?tr('デバッグモード ON'):tr('デバッグモード OFF'),'',1.2);}
+let logoTaps=0,logoT=0;
+document.querySelector('.logo').addEventListener('click',()=>{const n=performance.now(); logoTaps=(n-logoT<700)?logoTaps+1:1; logoT=n; if(logoTaps>=5){logoTaps=0; setDebug(!DBG.on);}});
+function checkHash(){if(location.hash==='#debug'&&!DBG.on) setDebug(true);}
+window.addEventListener('hashchange',checkHash);
+let dbgTimer=null;
+function dbgInfo(){
+  const c=G.cfg, r=G.res, tol=tolerance(), Tf=flyTime(c.D);
+  const fx=[c.sway&&tr('ゆれ {0}/{1}s',c.sway.S.toFixed(0),c.sway.P.toFixed(1)),c.wind&&tr('風 {0}',c.wind.toFixed(0)),c.shake&&tr('ガタン {0}/{1}s',c.shake.K.toFixed(0),c.shake.J.toFixed(2)),
+    c.tremble&&tr('震え {0}',c.tremble.toFixed(1)),c.bob&&tr('上下 {0}',c.bob),c.dark&&tr('暗転 {0}s',c.dark.P.toFixed(1)),c.cat&&tr('ねこ {0}s',c.cat.P.toFixed(1)),c.float&&tr('無重力')].filter(Boolean).join(' / ')||tr('なし');
+  $('dbgInfo').textContent=
+tr('ステージ {0}（{1}）  状態 {2}/{3}\n糸の速さ {4}  動く幅 ±{5}  動き {6}\n距離 {7}  到達時間 {8}s  針の位置 {9}\n仕掛け {10}\n当たり幅 ±{11}（{12} × {13}）\n直前のずれ {14}  挑戦回数 {15}',c.n,c.ch.name,G.mode,G.st,c.speed.toFixed(0),c.A.toFixed(0),c.pattern,c.D.toFixed(0),Tf.toFixed(2),c.offX.toFixed(1),fx,tol.toFixed(2),curNeedle().name,curThread().name,r&&Math.abs(r.dx)<90?r.dx.toFixed(2):'-',S.tries[c.n]||0);
+  $('dbgCoins').textContent=S.coins.toLocaleString();
+}
+function openDbg(){$('dbg').hidden=false; document.querySelectorAll('.tgl').forEach(b=>b.setAttribute('aria-pressed',DBG[b.dataset.t]?'true':'false')); $('dbgStage').value=G.mode==='play'?G.n:1; dbgInfo(); clearInterval(dbgTimer); dbgTimer=setInterval(dbgInfo,250);}
+function closeDbg(){$('dbg').hidden=true; clearInterval(dbgTimer); refreshCoins(); if(!$('stages').hidden) openStages(); if(!$('shop').hidden) renderShop(); if(G.mode==='play') updateHud();}
+$('hudDbg').onclick=openDbg; $('titleDbg').onclick=openDbg; $('dbgClose').onclick=closeDbg;
+$('dbgOff').onclick=()=>{closeDbg(); setDebug(false);};
+document.querySelectorAll('.tgl').forEach(b=>b.onclick=()=>{const k=b.dataset.t; DBG[k]=!DBG[k]; saveDbg(); b.setAttribute('aria-pressed',DBG[k]?'true':'false');});
+$('dbgGo').onclick=()=>{const n=clamp(parseInt($('dbgStage').value)||1,1,STAGES); closeDbg(); audio(); startStage(n);};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+  const d=b.dataset.d;
+  if(d==='unlock') for(let n=1;n<STAGES;n++) S.cleared[n]=1;
+  if(d==='relock'){S.cleared={}; S.crowns={}; S.tries={};}
+  if(d==='c1k') S.coins+=1000; if(d==='c10k') S.coins+=10000;
+  if(d==='items') [...NEEDLES,...THREADS].forEach(it=>S.owned[it.id]=1);
+  if(d==='tools') TOOLS.forEach(t=>S.tools[t.id]=(S.tools[t.id]||0)+10);
+  save(); dbgInfo(); toast('OK','',0.8);
+});
+let wipeArmed=0;
+$('dbgWipe').onclick=()=>{
+  if(performance.now()-wipeArmed>3000){wipeArmed=performance.now(); $('dbgWipe').textContent=tr('もう一度押すと初期化します'); setTimeout(()=>$('dbgWipe').textContent=tr('セーブデータを初期化'),3000); return;}
+  S=fresh(); save(); wipeArmed=0; $('dbgWipe').textContent=tr('セーブデータを初期化'); dbgInfo(); toast(tr('初期化しました'),'',1.2);
+};
+
+/* ---------- boot ---------- */
+if(RELEASE){DBG.on=false; document.querySelector('.proto').hidden=true;}
+resize(); renderSound(); refreshCoins(); $('hudDbg').hidden=!DBG.on; $('titleDbg').hidden=!DBG.on; checkHash(); initAds(); G.cfg=stageCfg(3); makeStreaks(); renderTitle(); bellSync();
+requestAnimationFrame(t=>{last=t; frame(t);});
+})();
+</script>
+
+</body>
+</html>

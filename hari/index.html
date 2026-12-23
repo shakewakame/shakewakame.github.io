@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>針の穴チャレンジ｜一発で糸を通せ！無料の糸通しゲーム / Thread the Needle Challenge</title>
+<meta name="description" content="揺れる針の穴に、タップ一発で糸を通すゲーム。全100ステージ、毎日5本のデイリー、2〜4人対戦。Google Play で無料、ブラウザでもすぐ遊べます。 / A one-tap needle-threading game: 100 stages, a daily challenge and party mode. Free on Google Play and in your browser.">
+<meta name="theme-color" content="#1d2b4a">
+<link rel="canonical" href="https://shakewakame.github.io/hari/">
+<link rel="icon" href="../hari-icon.png">
+<link rel="apple-touch-icon" href="../hari-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="しゃけわかめ / Shakewakame">
+<meta property="og:title" content="針の穴チャレンジ / Thread the Needle Challenge">
+<meta property="og:description" content="針の穴に、一発で糸を通せ！ ブラウザですぐ遊べます。 / Thread it in one tap. Free on Google Play and in your browser.">
+<meta property="og:url" content="https://shakewakame.github.io/hari/">
+<meta property="og:image" content="https://shakewakame.github.io/hari/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"針の穴チャレンジ","alternateName":"Thread the Needle Challenge","url":"https://shakewakame.github.io/hari/","image":"https://shakewakame.github.io/hari/ogp.jpg","applicationCategory":"Game","genre":"Casual","operatingSystem":"Android, Web","gamePlatform":["Android","Web browser"],"inLanguage":["ja","en"],"author":{"@type":"Organization","name":"しゃけわかめ / Shakewakame"},"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{--ai:#1d2b4a;--deep:#121b31;--soft:#2a3b62;--ink:#f5f0e3;--muted:#aab4cf;--beni:#d2403a;--beni-d:#a52c27;--kin:#e5b54c;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ai);color:var(--ink);font:500 1rem/1.75 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+[lang=en] .ja,[lang=ja] .en{display:none!important}
+.wrap{max-width:64rem;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-size:.9rem}
+nav a,footer a{color:var(--muted)}
+nav button{font:inherit;font-weight:700;color:var(--ink);background:none;border:2px solid var(--soft);border-radius:99px;padding:6px 16px;min-height:44px;cursor:pointer}
+.hero{display:grid;gap:28px;align-items:center;justify-items:center;padding:12px 0 56px}
+h1{font-weight:900;font-size:clamp(3rem,14vw,5.4rem);line-height:1.14;margin:.1em 0 .25em;text-shadow:0 .05em 0 var(--beni-d)}
+[lang=en] h1{font-size:clamp(2.7rem,12vw,4.6rem)}
+h1 i{font-style:normal;color:#e04c45;text-shadow:0 .05em 0 #6d1a17}
+.lead{font-size:1.1rem;margin:0 0 1.5rem;max-width:30em}
+.btns{display:flex;flex-direction:column;gap:12px;max-width:23rem}
+.btn{position:relative;display:block;text-align:center;text-decoration:none;font-weight:900;font-size:1.12rem;line-height:1.35;color:#fff;border-radius:16px;padding:16px 18px;background:var(--beni);box-shadow:0 5px 0 var(--beni-d)}
+.btn::before{content:"";position:absolute;inset:5px;border:2px dashed rgba(255,255,255,.45);border-radius:11px}
+.btn small{display:block;font-weight:700;font-size:.8rem;opacity:.92}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--beni-d)}
+.btn.w{background:var(--ink);color:var(--beni-d);box-shadow:0 5px 0 #b9b29d}
+.btn.w::before{border-color:rgba(165,44,39,.45)}
+.btn:focus-visible,nav button:focus-visible,a:focus-visible{outline:3px solid var(--kin);outline-offset:3px}
+.phone{width:min(72vw,290px);aspect-ratio:9/16;border-radius:34px;border:9px solid #0c1322;background:#0c1322;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.phone video{width:100%;height:100%;display:block;object-fit:cover}
+section{padding:44px 0;border-top:2px dashed rgba(236,230,214,.22)}
+h2{font-weight:900;font-size:clamp(1.5rem,6vw,2rem);line-height:1.35;margin:0 0 .7em;text-wrap:balance}
+.modes{display:grid;gap:26px 40px;margin:0}
+.modes dt{font-weight:900;font-size:1.2rem;color:var(--kin)}
+.modes dd{margin:.15rem 0 0}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:4px 20px 16px;scrollbar-color:var(--soft) transparent}
+.shots img{flex:none;width:min(58vw,232px);height:auto;border-radius:18px;scroll-snap-align:center}
+.last{text-align:center}.last .btns{margin:0 auto}
+footer{border-top:1px solid var(--soft);color:var(--muted);font-size:.9rem;padding:22px 0 calc(34px + env(safe-area-inset-bottom,0px))}
+@media (min-width:800px){.hero{grid-template-columns:1.15fr .85fr;justify-items:start;padding:24px 0 76px}.phone{justify-self:center;width:320px}.modes{grid-template-columns:1fr 1fr}section{padding:60px 0}}
+</style>
+<script>
+(function(){var q=/[?&]lang=(ja|en)/.exec(location.search),s; try{s=localStorage.getItem('hari-lp-lang')}catch(e){}
+document.documentElement.lang=q?q[1]:s||(/^ja/i.test(navigator.language||'ja')?'ja':'en');})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <nav><a href="../">しゃけわかめ / Shakewakame</a><button id="lg" type="button"><span class="ja" lang="en">English</span><span class="en" lang="ja">日本語</span></button></nav>
+  <header class="hero">
+    <div>
+      <h1 class="ja">針の<i>穴</i><br>チャレンジ</h1>
+      <h1 class="en">Thread<br>the Needle<br><i>Challenge</i></h1>
+      <p class="lead ja">揺れる針の穴に、タップ一発で糸を通すゲーム。近づくほどスローになって、通った瞬間がクセになります。</p>
+      <p class="lead en">Shoot a thread through a swaying needle with one tap. Time slows down as it gets close, and the moment it goes in is oddly satisfying.</p>
+      <div class="btns">
+        <a class="btn" data-play="hero" href="https://play.google.com/store/apps/details?id=com.shakewakame.harinoana&referrer=utm_source%3Dweb%26utm_medium%3Dlp"><span class="ja">Google Play で入手（無料）</span><span class="en">Get it on Google Play (free)</span></a>
+        <a class="btn w" href="play/"><span class="ja">ブラウザで今すぐ遊ぶ<small>ダウンロードなし・iPhone や PC でも</small></span><span class="en">Play in your browser<small>No download. Works on iPhone and PC too</small></span></a>
+      </div>
+    </div>
+    <div class="phone"><video id="v" muted loop playsinline autoplay preload="metadata"></video></div>
+  </header>
+  <section>
+    <h2><span class="ja">遊び方は4つ</span><span class="en">Four ways to play</span></h2>
+    <dl class="modes ja">
+      <div><dt>全100ステージ</dt><dd>ちゃぶ台から宇宙ステーションまで。風、電車の揺れ、ねこのパンチがじゃまをします。</dd></div>
+      <div><dt>今日の5本</dt><dd>毎日とどく5本の針。世界中みんな同じ針に、挑戦は1回だけ。500点満点をめざそう。</dd></div>
+      <div><dt>エンドレス</dt><dd>ハートがなくなるまで何本通せるか。アプリ版では世界ランキングに挑戦できます。</dd></div>
+      <div><dt>みんなで</dt><dd>1台のスマホを順番に回して、2〜4人で対戦。</dd></div>
+    </dl>
+    <dl class="modes en">
+      <div><dt>100 stages</dt><dd>From a tea table to a space station. Wind, a jolting train and a cat's paw all get in your way.</dd></div>
+      <div><dt>Daily Five</dt><dd>Five new needles every day, the same for everyone in the world, one try each. Can you score 500?</dd></div>
+      <div><dt>Endless</dt><dd>How many can you thread before you run out of hearts? The app has a world ranking.</dd></div>
+      <div><dt>Party mode</dt><dd>Pass one phone around and compete with 2 to 4 players.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h2><span class="ja">ゲームの画面</span><span class="en">Screenshots</span></h2>
+    <div class="shots" id="shots" tabindex="0"></div>
+  </section>
+  <section class="last">
+    <h2><span class="ja">一発で通せる？</span><span class="en">Can you do it in one tap?</span></h2>
+    <div class="btns">
+      <a class="btn" href="https://play.google.com/store/apps/details?id=com.shakewakame.harinoana&referrer=utm_source%3Dweb%26utm_medium%3Dlp"><span class="ja">Google Play で入手（無料）</span><span class="en">Get it on Google Play (free)</span></a>
+      <a class="btn w" href="play/"><span class="ja">ブラウザで今すぐ遊ぶ</span><span class="en">Play in your browser</span></a>
+    </div>
+  </section>
+  <footer><a href="../privacy.html"><span class="ja">プライバシーポリシー</span><span class="en">Privacy policy</span></a><br><span class="ja">アプリ版は広告を表示します。Google Play は Google LLC の商標です。</span><span class="en">The app shows ads. Google Play is a trademark of Google LLC.</span></footer>
+</div>
+<script>
+var V=document.getElementById('v'),S=document.getElementById('shots'),R=document.documentElement;
+function fill(){var l=R.lang,ja=l==='ja'; V.poster='img/'+l+'1.webp'; V.src='promo-'+l+'.mp4'; V.setAttribute('aria-label',ja?'ゲームの紹介動画':'Gameplay video');
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){var p=V.play(); if(p) p.catch(function(){V.controls=true;});} else {V.autoplay=false; V.controls=true;}
+  S.setAttribute('aria-label',ja?'ゲームの画面':'Screenshots');
+  S.innerHTML=[1,2,3,4,6,7].map(function(i){return '<img loading="lazy" width="540" height="960" src="img/'+l+i+'.webp" alt="'+(ja?'ゲーム画面 ':'Screenshot ')+i+'">';}).join('');}
+document.getElementById('lg').onclick=function(){R.lang=R.lang==='ja'?'en':'ja'; try{localStorage.setItem('hari-lp-lang',R.lang)}catch(e){} fill();};
+fill();
+</script>
+</body>
+</html>
