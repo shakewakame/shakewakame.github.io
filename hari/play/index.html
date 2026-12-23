@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1d2b4a">
-<title>糸通しチャレンジ（ブラウザ版） / Thread the Needle Challenge</title>
+<title>針の穴チャレンジ（ブラウザ版） / Thread the Needle Challenge</title>
 <meta name="description" content="針の穴に、一発で糸を通せ！ ダウンロードなしで今すぐ遊べます。 / Thread the needle in one tap. Play free in your browser.">
 <link rel="canonical" href="https://shakewakame.github.io/hari/play/">
 <link rel="icon" href="../../hari-icon.png">
 <link rel="apple-touch-icon" href="../../hari-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="糸通しチャレンジ / Thread the Needle Challenge">
+<meta property="og:title" content="針の穴チャレンジ / Thread the Needle Challenge">
 <meta property="og:description" content="針の穴に、一発で糸を通せ！ ブラウザですぐ遊べます。 / Thread it in one tap. Free in your browser.">
 <meta property="og:url" content="https://shakewakame.github.io/hari/play/">
 <meta property="og:image" content="https://shakewakame.github.io/hari/ogp.jpg">
@@ -300,7 +300,7 @@ button:focus-visible{outline:3px solid var(--kin);outline-offset:3px}
   <section class="screen" id="title">
     <div class="logo">
       <small>ひと針いのち</small>
-      <h1><em>糸</em>通し<br>チャレンジ</h1>
+      <h1>針の<em>穴</em><br>チャレンジ</h1>
     </div>
     <div class="title-btns">
       <button class="btn big" id="goPlay"><span id="goPlayT">あそぶ</span><small id="goPlayS"></small></button>
@@ -524,7 +524,7 @@ button:focus-visible{outline:3px solid var(--kin);outline-offset:3px}
 /* ---------- language: Japanese on Japanese devices, English everywhere else ---------- */
 const LANG=(()=>{try{const v=localStorage.getItem('app-lang'); if(v==='ja'||v==='en') return v;}catch(e){} return /^ja\b/i.test(navigator.language||'ja')?'ja':'en';})();
 const I18N={en:{
-"糸通しチャレンジ": "Thread the Needle Challenge",
+"針の穴チャレンジ": "Thread the Needle Challenge",
 "プライバシーポリシー": "Privacy Policy",
 "針と糸のゲーム画面": "Needle and thread game screen",
 "ステージ選択にもどる": "Back to stage select",
@@ -537,7 +537,7 @@ const I18N={en:{
 "糸切りばさみ": "Thread Snips",
 "広告を見て +60": "Watch ad +60",
 "ひと針いのち": "One stitch, one life",
-"<em>糸</em>通し<br>チャレンジ": "Thread the <em>Needle</em><br>Challenge",
+"針の<em>穴</em><br>チャレンジ": "Thread the <em>Needle</em><br>Challenge",
 "あそぶ": "Play",
 "お裁縫箱（ショップ）": "Sewing Box (Shop)",
 "音：オン": "Sound: On",
@@ -613,7 +613,7 @@ const I18N={en:{
 "挑戦する": "Take the challenge",
 "{0}日ぶん": "Days played: {0}",
 "次の5本まで {0}": "Next five in {0}",
-"糸通しチャレンジ 今日の5本 第{0}回": "Thread the Needle Challenge – Daily Five No. {0}",
+"針の穴チャレンジ 今日の5本 第{0}回": "Thread the Needle Challenge – Daily Five No. {0}",
 "（{0}日連続）": " ({0}-day streak)",
 "今日の5本　第{0}回": "Daily Five  No. {0}",
 "500点満点": "out of 500",
@@ -627,8 +627,8 @@ const I18N={en:{
 "結果をシェアする": "Share your result",
 "結果をコピーしました": "Result copied",
 "SNSやメッセージに貼りつけてください": "Paste it into a message or post",
-"糸通しチャレンジのエンドレスで、続けて{0}本通しました！何本通せる？": "I threaded {0} needles in a row in Thread the Needle Challenge! How many can you do?",
-"糸通しチャレンジを{0}人で対戦！": "{0} of us played Thread the Needle Challenge!",
+"針の穴チャレンジのエンドレスで、続けて{0}本通しました！何本通せる？": "I threaded {0} needles in a row in Thread the Needle Challenge! How many can you do?",
+"針の穴チャレンジを{0}人で対戦！": "{0} of us played Thread the Needle Challenge!",
 "Android アプリ版もあります": "Also on Android",
 "まずは1本、通してみよう": "Thread your first needle",
 "ステージ{0} から": "From stage {0}",
@@ -2455,7 +2455,7 @@ $('dyGo').onclick=()=>{audio(); SFX.tap(); startDaily(false);};
 $('dyPractice').onclick=()=>{audio(); SFX.tap(); startDaily(true);};
 $('dyShare').onclick=()=>{SFX.tap(); const d=dailyRec(); if(!d) return;
   const row=d.m.map(p=>p===100?'🎯':p?'🧵':'❌').join(''), st=dailyStreak();
-  share(tr('糸通しチャレンジ 今日の5本 第{0}回',dayNo())+'\n'+row+' '+tr('{0}/500点',d.s)+(st>1?tr('（{0}日連続）',st):''),
+  share(tr('針の穴チャレンジ 今日の5本 第{0}回',dayNo())+'\n'+row+' '+tr('{0}/500点',d.s)+(st>1?tr('（{0}日連続）',st):''),
     {top:tr('今日の5本　第{0}回',dayNo()),big:tr('{0}点',d.s),sub:st>1?tr('{0}日連続',st):tr('500点満点'),marks:d.m});};
 
 /* ---------- daily reminder (opt-in, Android app only) ---------- */
@@ -2496,7 +2496,7 @@ function shareCard({top,big,sub,marks}){
   if(marks) marks.forEach((p,i)=>{const x=540+(i-2)*160,y=715; g.fillStyle=p===100?'#e5b54c':p?'#d2403a':'#2a3b62'; g.beginPath(); g.arc(x,y,62,0,Math.PI*2); g.fill();
     g.strokeStyle=p===100?'rgba(18,27,49,.4)':'rgba(245,240,227,.5)'; g.lineWidth=4; g.setLineDash([12,9]); g.beginPath(); g.arc(x,y,51,0,Math.PI*2); g.stroke(); g.setLineDash([]);
     g.fillStyle=p===100?'#121b31':'#f5f0e3'; g.font=`900 44px ${F}`; g.fillText(p?String(p):'×',x,y+16);});
-  g.fillStyle='#ece6d6'; g.font=`700 40px ${F}`; g.fillText(tr('糸通しチャレンジ'),540,992);
+  g.fillStyle='#ece6d6'; g.font=`700 40px ${F}`; g.fillText(tr('針の穴チャレンジ'),540,992);
   return c;
 }
 async function share(text,card){
@@ -2513,9 +2513,9 @@ async function share(text,card){
   try{await navigator.clipboard.writeText(msg); toast(tr('結果をコピーしました'),tr('SNSやメッセージに貼りつけてください'),2);}catch(e){toast(tr('コピーできませんでした'),'',1.6);}
 }
 $('eoShare').onclick=()=>{SFX.tap(); const sc=END?END.score:S.endBest;
-  share(tr('糸通しチャレンジのエンドレスで、続けて{0}本通しました！何本通せる？',sc),{top:tr('エンドレス'),big:tr('{0}本',sc),sub:tr('自己ベスト {0}本',S.endBest)});};
+  share(tr('針の穴チャレンジのエンドレスで、続けて{0}本通しました！何本通せる？',sc),{top:tr('エンドレス'),big:tr('{0}本',sc),sub:tr('自己ベスト {0}本',S.endBest)});};
 $('poShare').onclick=()=>{SFX.tap(); if(!PARTY) return; const ps=PARTY.players.slice().sort((a,b)=>b.pts-a.pts);
-  share(tr('糸通しチャレンジを{0}人で対戦！',ps.length)+'\n'+ps.map(p=>`${p.name} ${tr('{0}点',p.pts)}`).join(' / '),{top:tr('みんなでモード　結果発表'),big:$('poWin').textContent,sub:ps.map(p=>`${p.name} ${p.pts}`).join('　')});};
+  share(tr('針の穴チャレンジを{0}人で対戦！',ps.length)+'\n'+ps.map(p=>`${p.name} ${tr('{0}点',p.pts)}`).join(' / '),{top:tr('みんなでモード　結果発表'),big:$('poWin').textContent,sub:ps.map(p=>`${p.name} ${p.pts}`).join('　')});};
 
 /* ---------- store review: asked rarely, right after something went well ---------- */
 function askReview(){   // the store itself also limits how often its window appears
